@@ -1,0 +1,65 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+
+// Avatar humain procédural provisoire : silhouette complète en attendant les modèles GLB.
+export function createRemoteHuman(scene, uid) {
+  const group = new THREE.Group();
+  const seed = [...String(uid)].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const shirtColors = [0x48564d, 0x55504a, 0x3e4b54, 0x62584b];
+  const shirt = new THREE.MeshStandardMaterial({ color: shirtColors[seed % shirtColors.length], roughness: 0.88 });
+  const trousers = new THREE.MeshStandardMaterial({ color: 0x202522, roughness: 0.95 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0x8c7665, roughness: 0.9 });
+  const boots = new THREE.MeshStandardMaterial({ color: 0x111311, roughness: 0.95 });
+  const parts = [];
+  function add(geometry, material, position) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    parts.push(mesh);
+    return mesh;
+  }
+  add(new THREE.BoxGeometry(0.48, 0.66, 0.27), shirt, [0, 1.12, 0]);
+  add(new THREE.SphereGeometry(0.17, 12, 10), skin, [0, 1.58, 0]);
+  add(new THREE.CylinderGeometry(0.085, 0.095, 0.48, 8), trousers, [-0.13, 0.55, 0]);
+  add(new THREE.CylinderGeometry(0.085, 0.095, 0.48, 8), trousers, [0.13, 0.55, 0]);
+  add(new THREE.BoxGeometry(0.16, 0.13, 0.3), boots, [-0.13, 0.27, -0.045]);
+  add(new THREE.BoxGeometry(0.16, 0.13, 0.3), boots, [0.13, 0.27, -0.045]);
+  const leftArm = add(new THREE.CylinderGeometry(0.065, 0.075, 0.58, 8), shirt, [-0.32, 1.12, 0]);
+  const rightArm = add(new THREE.CylinderGeometry(0.065, 0.075, 0.58, 8), shirt, [0.32, 1.12, 0]);
+  leftArm.rotation.z = -0.12;
+  rightArm.rotation.z = 0.12;
+
+  const nameCanvas = document.createElement("canvas");
+  nameCanvas.width = 256;
+  nameCanvas.height = 64;
+  const context = nameCanvas.getContext("2d");
+  context.fillStyle = "rgba(5,8,6,0.78)";
+  context.fillRect(0, 0, 256, 64);
+  context.font = "bold 25px Arial";
+  context.textAlign = "center";
+  context.fillStyle = "#dce8dd";
+  context.fillText(String(uid).slice(0, 12), 128, 41);
+  const texture = new THREE.CanvasTexture(nameCanvas);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+  label.scale.set(1.35, 0.34, 1);
+  label.position.y = 1.95;
+  group.add(label);
+
+  scene.add(group);
+  return {
+    group,
+    update(state) {
+      group.position.set(Number(state.x) || 0, 0, Number(state.z) || 0);
+      group.rotation.y = Number(state.yaw) || 0;
+      group.visible = true;
+    },
+    dispose() {
+      scene.remove(group);
+      for (const part of parts) part.geometry.dispose();
+      for (const material of [shirt, trousers, skin, boots]) material.dispose();
+      texture.dispose();
+      label.material.dispose();
+    }
+  };
+}
