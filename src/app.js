@@ -304,7 +304,7 @@ async function showGameScreen(lobby){
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
  unlockGameAudio();
  const hint=document.querySelector("#game-hint");
- if(hint)hint.textContent="Z/Q/S/D ou ZQSD : se déplacer · Souris : regarder · Maj : courir · Échap : libérer la souris.";
+ if(hint)hint.textContent="Z/Q/S/D ou ZQSD : se déplacer · Souris : regarder · E : interagir / se cacher · Maj : courir · Échap : libérer la souris.";
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
@@ -329,6 +329,17 @@ function stopGameScreen(){
  gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
+function performWorldInteraction(){
+ if(!game3d)return;
+ const result=game3d.interact();
+ const hint=document.querySelector("#game-hint");
+ if(hint)hint.textContent=result.message||"Rien à portée de main.";
+}
+window.addEventListener("keydown",event=>{
+ if(event.code==="KeyE"&&!gameScreen.hidden){event.preventDefault();performWorldInteraction();}
+});
+document.querySelector("#interact-button")?.addEventListener("click",performWorldInteraction);
+
 flashlightToggle?.addEventListener("click",()=>{flashlightEnabled=!flashlightEnabled;game3d?.setFlashlightEnabled(flashlightEnabled);flashlightToggle.textContent=flashlightEnabled?"LAMPE : ACTIVÉE":"LAMPE : ÉTEINTE";flashlightToggle.setAttribute("aria-pressed",String(flashlightEnabled));});
 
 function setMovementKey(key,pressed){
