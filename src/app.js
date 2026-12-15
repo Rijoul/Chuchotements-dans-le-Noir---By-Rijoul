@@ -149,8 +149,8 @@ function attachRtcData(peerUid,channel,hostSide){
    }
   }else if(hostSide&&packet.type==="hideout-interaction"){
    if(typeof packet.hidden==="boolean"){const hidden=packet.hidden,player=remotePlayers.get(peerUid);if(player)player.hidden=hidden;
-    if(hidden){const old=hideTimers.get(peerUid);if(old)clearTimeout(old);hideTimers.set(peerUid,setTimeout(()=>{const current=remotePlayers.get(peerUid);if(current)current.hidden=false;hideTimers.delete(peerUid);broadcastHideState(peerUid,false);},30000));}
-    else{const old=hideTimers.get(peerUid);if(old)clearTimeout(old);hideTimers.delete(peerUid);}broadcastHideState(peerUid,hidden);}
+    if(hidden){const old=hideTimers.get(peerUid);if(old)clearTimeout(old);hideTimers.set(peerUid,setTimeout(()=>{const current=remotePlayers.get(peerUid);if(current)current.hidden=false;hideTimers.delete(peerUid);game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));broadcastHideState(peerUid,false);},30000));}
+    else{const old=hideTimers.get(peerUid);if(old)clearTimeout(old);hideTimers.delete(peerUid);}game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));broadcastHideState(peerUid,hidden);}
   }else if(!hostSide&&packet.type==="world-state"){game3d?.applyWorldState?.(packet.worldState);
   }else if(!hostSide&&packet.type==="hideout-state"){if(packet.uid===realtimeUid)game3d?.setHidden?.(packet.hidden===true);const p=remotePlayers.get(packet.uid);if(p)p.hidden=packet.hidden===true;game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
   }else if(!hostSide&&packet.type==="player-snapshot"){
