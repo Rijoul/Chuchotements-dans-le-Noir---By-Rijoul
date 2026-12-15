@@ -146,3 +146,32 @@ footer { color: #666; display: flex; justify-content: space-between; padding: 0 
   .game-footer { align-items: flex-start; flex-direction: column; }
   .touch-controls { display: flex; }
 }
+
+/* Salle de lobby immersive */
+.lobby-scene{position:relative;overflow:hidden;margin:22px 0 24px;min-height:390px;background:#151515;border:1px solid #353535;box-shadow:0 18px 55px #0009}
+.lobby-scene-top,.lobby-scene-bottom{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 20px;background:#101012e8;color:#d4d4d4;font:10px "DM Mono",monospace;letter-spacing:.1em}
+.lobby-scene-name{font:700 19px Manrope,sans-serif;letter-spacing:.13em;border-bottom:1px solid #777;padding:0 28px 8px}
+.lobby-room-art{height:300px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 18% 44%,#77745e66,transparent 24%),radial-gradient(ellipse at 75% 34%,#44483e88,transparent 30%),linear-gradient(180deg,#222321 0%,#34332e 53%,#171817 54%,#080909 100%)}
+.lobby-room-art:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0009,transparent 22%,#0004 75%,#000b),repeating-linear-gradient(90deg,transparent 0 24%,#090a0a55 24.3% 25%,transparent 25.3% 49%);box-shadow:inset 0 0 100px #000}
+.room-floor{position:absolute;left:-10%;right:-10%;bottom:-45px;height:165px;background:repeating-linear-gradient(0deg,#292a26 0 2px,#111 3px 4px),repeating-linear-gradient(90deg,transparent 0 95px,#7772 96px 98px);transform:perspective(240px) rotateX(18deg);transform-origin:top;opacity:.8}
+.room-window{position:absolute;left:40%;top:20px;width:23%;height:115px;border:8px solid #111;background:linear-gradient(145deg,#292e2a,#111);box-shadow:0 0 35px #000}
+.room-door{position:absolute;right:9%;top:26px;width:12%;height:190px;background:linear-gradient(90deg,#080909,#302d27,#090909);border:5px solid #111;box-shadow:0 0 25px #000}
+.room-lamp{position:absolute;left:12%;top:42px;width:3px;height:95px;background:#aaa;box-shadow:0 0 25px 8px #d5d0b188}
+.lobby-player-slots{position:absolute;z-index:3;inset:42px 5% 28px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(4px,2.4vw,25px)}
+.lobby-player-card{position:relative;width:clamp(54px,11%,105px);height:190px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.lobby-player-name{position:absolute;top:0;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis;background:#303c50e8;color:#f2f2f2;padding:7px 9px;font-size:10px}
+.lobby-avatar{position:relative;width:58px;height:112px;margin-bottom:0;filter:drop-shadow(0 0 10px #000)}
+.lobby-avatar:before{content:"";position:absolute;top:0;left:19px;width:22px;height:27px;border-radius:48%;background:linear-gradient(90deg,#090a0a,#56534d,#111)}
+.lobby-avatar:after{content:"";position:absolute;top:25px;left:8px;width:44px;height:76px;background:linear-gradient(90deg,#080909,#353632 48%,#101110);clip-path:polygon(25% 0,75% 0,100% 100%,62% 100%,50% 54%,38% 100%,0 100%)}
+.lobby-player-card.is-host:after{content:"♛";position:absolute;top:42px;left:0;color:#e3c44e;font-size:22px;text-shadow:0 0 12px #d4ae36}
+.lobby-player-card.is-empty{opacity:.32}
+.lobby-player-state{position:absolute;top:31px;color:#c5cbd0;font:8px "DM Mono",monospace;background:#252b37cc;padding:4px 5px}
+.lobby-room-caption{position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#aaa;font:9px "DM Mono",monospace;letter-spacing:.18em;text-shadow:0 2px 6px #000}
+.lobby-scene-bottom{background:#111;padding:13px 20px}
+.lobby-scene-bottom b{font-size:20px;margin:0 8px;color:#ddd}
+.game-screen{padding:0;border:0;background:#050505}
+.game-heading{padding:20px 24px 12px}
+.game-board-wrap{border:0;position:relative;background:#050505;box-shadow:inset 0 0 80px #000}
+#game-canvas{aspect-ratio:16/9;max-height:70vh;object-fit:contain;cursor:crosshair}
+.game-footer,.prototype-note{margin-left:24px;margin-right:24px}
+@media(max-width:600px){.lobby-scene{min-height:330px}.lobby-scene-top{font-size:8px;padding:12px}.lobby-scene-name{font-size:12px;padding:0 5px 6px}.lobby-room-art{height:255px}.lobby-player-slots{inset:55px 1% 25px;gap:2px}.lobby-player-card{width:12.5%;height:155px}.lobby-avatar{transform:scale(.72);transform-origin:bottom}.lobby-player-name{font-size:8px;padding:5px 3px;max-width:68px}.lobby-scene-bottom{font-size:8px}}
