@@ -74,6 +74,7 @@ export function createLabyrinthGame3D(container) {
   let frameId = 0;
   let previousTime = 0;
   let running = true;
+  let movementListener=()=>{};
 
   function resize() {
     const width = Math.max(1, container.clientWidth);
@@ -91,7 +92,8 @@ export function createLabyrinthGame3D(container) {
     if (!running) return;
     const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
     previousTime = time;
-    controls.update(delta);
+    const moving=controls.update(delta);
+    movementListener(moving,time);
     renderer.render(scene, camera);
     frameId = requestAnimationFrame(frame);
   }
@@ -107,6 +109,7 @@ export function createLabyrinthGame3D(container) {
     updateRemotePlayers,
     setCreatureMode,
     setFlashlightEnabled,
+    setMovementListener(callback){movementListener=typeof callback==="function"?callback:()=>{};},
     destroy() {
       if (!running) return;
       running = false;
