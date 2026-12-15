@@ -9,12 +9,12 @@ export function createLabyrinthWorld(scene) {
   const offsetZ = (rows * cellSize) / 2;
   const wallMeshes = [];
   const wallMaterial = new THREE.MeshStandardMaterial({
-    color: 0x303630,
+    color: 0x59645b,
     roughness: 0.94,
     metalness: 0.08
   });
   const floorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x171c19,
+    color: 0x343b35,
     roughness: 1,
     metalness: 0
   });
@@ -47,7 +47,7 @@ export function createLabyrinthWorld(scene) {
 
   // Quelques conduites métalliques au plafond renforcent l'ambiance souterraine.
   const pipeMaterial = new THREE.MeshStandardMaterial({
-    color: 0x424b43,
+    color: 0x626e64,
     metalness: 0.72,
     roughness: 0.48
   });
