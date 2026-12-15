@@ -84,6 +84,113 @@ const gameWalls = [
  [0,170,95,16],[205,170,95,16],[355,170,95,16],[505,170,95,16],[655,170,145,16],
  [75,340,93,16],[225,340,93,16],[375,340,93,16],[525,340,93,16],[675,340,45,16]
 ];
+
+const peerConnections = new Map(), dataChannels = new Map(), remotePlayers = new Map(), pendingIce = new Map();
+let realtimeClient=null, realtimeChannel=null, realtimeUid=null, realtimeLobbyId=null, realtimeLobby=null;
+let readyRetryTimer=null, stateSendTimer=null;
+
+function setNetworkStatus(message){const el=document.querySelector("#game-network-status");if(el)el.textContent=message;}
+function normAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a;}
+async function signalTo(to,type,payload={}){if(realtimeChannel&&to)await realtimeChannel.publish("webrtc-signal",{to,type,payload});}
+
+function attachRtcData(peerUid,channel,hostSide){
+ dataChannels.set(peerUid,channel);
+ channel.onopen=()=>setNetworkStatus("Joueurs connectés en direct");
+ channel.onclose=()=>{dataChannels.delete(peerUid);if(hostSide)remotePlayers.delete(peerUid);};
+ channel.onmessage=event=>{
+  let packet;try{packet=JSON.parse(event.data);}catch{return;}
+  if(hostSide&&packet.type==="player-state"){
+   const s=packet.state||{},x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
+   if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle)||x<12||x>788||y<12||y>500||collidesAt(x,y))return;
+   remotePlayers.set(peerUid,{x,y,angle,lastSeen:Date.now()});sendSnapshot();
+  }else if(!hostSide&&packet.type==="player-snapshot"){
+   const seen=new Set();
+   for(const p of packet.players||[]){if(!p||p.uid===realtimeUid)continue;const x=Number(p.x),y=Number(p.y),angle=Number(p.angle);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle))continue;seen.add(p.uid);remotePlayers.set(p.uid,{x,y,angle,lastSeen:Date.now()});}
+   for(const uid of [...remotePlayers.keys()])if(!seen.has(uid))remotePlayers.delete(uid);
+  }
+ };
+}
+
+function newPeer(peerUid,hostSide){
+ const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+ peerConnections.set(peerUid,pc);pendingIce.set(peerUid,[]);
+ pc.onicecandidate=e=>{if(e.candidate)signalTo(peerUid,"ice",e.candidate.toJSON()).catch(console.warn);};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")setNetworkStatus("Joueurs connectés en direct");else if(pc.connectionState==="failed")setNetworkStatus("Connexion directe impossible — réseau restrictif");};
+ if(hostSide)attachRtcData(peerUid,pc.createDataChannel("game-state"),true);
+ else pc.ondatachannel=e=>attachRtcData(peerUid,e.channel,false);
+ return pc;
+}
+
+function sendSnapshot(){
+ const now=Date.now();
+ for(const [uid,p] of remotePlayers){if(now-p.lastSeen>6000){remotePlayers.delete(uid);peerConnections.get(uid)?.close();peerConnections.delete(uid);dataChannels.delete(uid);}}
+ const players=[{uid:realtimeUid,x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle},...[...remotePlayers].map(([uid,p])=>({uid,x:p.x,y:p.y,angle:p.angle}))];
+ const packet=JSON.stringify({type:"player-snapshot",players});
+ for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
+}
+async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
+
+async function onSignal(message){
+ const from=message.clientId,s=message.data||{};if(!from||from===realtimeUid||s.to!==realtimeUid||!(realtimeLobby?.playerUids||[]).includes(from))return;
+ const host=realtimeLobby.hostUid===realtimeUid;
+ if(host){
+  if(s.type==="leave"){peerConnections.get(from)?.close();peerConnections.delete(from);dataChannels.delete(from);remotePlayers.delete(from);sendSnapshot();return;}
+  if(s.type==="ready"){
+   let pc=peerConnections.get(from);if(!pc)pc=newPeer(from,true);
+   if(pc.signalingState==="stable"&&!pc.remoteDescription){const offer=await pc.createOffer();await pc.setLocalDescription(offer);}
+   if(pc.localDescription)await signalTo(from,"offer",pc.localDescription.toJSON());
+   return;
+  }
+  const pc=peerConnections.get(from);if(!pc)return;
+  if(s.type==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(new RTCSessionDescription(s.payload));await addQueuedIce(from,pc);}
+  else if(s.type==="ice"){if(pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(s.payload));}catch(e){console.warn("ICE ignoré",e);}}else pendingIce.get(from).push(s.payload);}
+  return;
+ }
+ if(from!==realtimeLobby.hostUid)return;
+ if(s.type==="offer"){
+  if(readyRetryTimer!==null){clearInterval(readyRetryTimer);readyRetryTimer=null;}
+  let pc=peerConnections.get(from);if(pc?.remoteDescription)return;if(!pc)pc=newPeer(from,false);
+  await pc.setRemoteDescription(new RTCSessionDescription(s.payload));await addQueuedIce(from,pc);
+  const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signalTo(from,"answer",pc.localDescription.toJSON());return;
+ }
+ const pc=peerConnections.get(from);if(!pc)return;
+ if(s.type==="ice"){if(pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(s.payload));}catch(e){console.warn("ICE ignoré",e);}}else pendingIce.get(from).push(s.payload);}
+ else if(s.type==="leave"){pc.close();peerConnections.delete(from);dataChannels.delete(from);}
+}
+
+async function startMultiplayer(lobby){
+ if(realtimeLobbyId===lobby.id&&realtimeClient)return;
+ await stopMultiplayer();
+ if(!window.Ably?.Realtime){setNetworkStatus("Bibliothèque Ably indisponible");return;}
+ const user=await playerReady;realtimeUid=user.uid;realtimeLobbyId=lobby.id;realtimeLobby=lobby;
+ setNetworkStatus("Connexion au service de signalisation…");
+ realtimeClient=new window.Ably.Realtime({authCallback:async(_params,callback)=>{
+  try{
+   const u=await playerReady,idToken=await u.getIdToken(true);
+   const response=await fetch("/api/ably-token",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({lobbyId:lobby.id}),cache:"no-store"});
+   if(!response.ok)throw new Error("Authentification Ably refusée ("+response.status+"): "+await response.text());
+   callback(null,await response.text());
+  }catch(error){callback(error,null);}
+ }});
+ realtimeClient.connection.on(change=>{if(change.current==="connected")setNetworkStatus("Signalisation connectée — établissement des connexions directes…");if(change.current==="failed"){setNetworkStatus("Échec de connexion Ably");console.error(change.reason);}});
+ realtimeChannel=realtimeClient.channels.get("game:"+lobby.id);
+ await new Promise((resolve,reject)=>realtimeChannel.subscribe("webrtc-signal",m=>onSignal(m).catch(e=>console.error("Signal WebRTC",e)),err=>err?reject(err):resolve()));
+ if(lobby.hostUid===realtimeUid)setNetworkStatus("En attente des autres joueurs…");
+ else{setNetworkStatus("Connexion à l’hôte…");const ready=()=>signalTo(lobby.hostUid,"ready").catch(console.warn);ready();readyRetryTimer=setInterval(ready,1200);}
+ stateSendTimer=setInterval(()=>{
+  if(gameScreen.hidden||gameEscaped)return;
+  if(lobby.hostUid===realtimeUid)sendSnapshot();
+  else{const c=dataChannels.get(lobby.hostUid);if(c?.readyState==="open")c.send(JSON.stringify({type:"player-state",state:{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle}}));}
+ },100);
+}
+
+async function stopMultiplayer(){
+ if(readyRetryTimer!==null)clearInterval(readyRetryTimer);if(stateSendTimer!==null)clearInterval(stateSendTimer);readyRetryTimer=null;stateSendTimer=null;
+ if(realtimeChannel&&realtimeUid){const targets=realtimeLobby?.hostUid===realtimeUid?[...peerConnections.keys()]:(realtimeLobby?.hostUid?[realtimeLobby.hostUid]:[]);await Promise.allSettled(targets.map(uid=>signalTo(uid,"leave")));}
+ for(const pc of peerConnections.values())pc.close();peerConnections.clear();dataChannels.clear();pendingIce.clear();remotePlayers.clear();
+ try{realtimeClient?.close();}catch{}realtimeClient=null;realtimeChannel=null;realtimeUid=null;realtimeLobbyId=null;realtimeLobby=null;setNetworkStatus("Connexion multijoueur arrêtée");
+}
+
 function collidesAt(x,y){
  if(x<12||y<12||x>788||y>500)return true;
  return gameWalls.some(([wx,wy,ww,wh])=>x>=wx-8&&x<=wx+ww+8&&y>=wy-8&&y<=wy+wh+8);
@@ -107,6 +214,15 @@ function drawGameScene(){
   const wallHeight=Math.min(h*1.6,h*145/distance),top=horizon-wallHeight/2,shade=Math.max(18,Math.min(145,150-distance*.22));
   ctx.fillStyle=hit.door?"#89917e":"rgb("+Math.round(shade*.72)+","+Math.round(shade*.76)+","+Math.round(shade*.7)+")";ctx.fillRect(x,top,2,wallHeight);
  }
+
+ for(const [uid,p] of remotePlayers){
+  const dx=p.x-gamePlayer.x,dy=p.y-gamePlayer.y,dist=Math.hypot(dx,dy),rel=normAngle(Math.atan2(dy,dx)-gamePlayer.angle);
+  if(Math.abs(rel)>fov/2||dist<8)continue;
+  if(castWall(gamePlayer.angle+rel).distance+8<dist)continue;
+  const sx=(.5+rel/fov)*w,bh=Math.max(18,Math.min(150,12500/dist)),bw=bh*.34,fy=horizon+bh*.52;
+  ctx.save();ctx.globalAlpha=Math.max(.35,Math.min(.9,1-dist/900));ctx.fillStyle="#a9c2ad";ctx.beginPath();ctx.arc(sx,fy-bh*.82,bw*.28,0,Math.PI*2);ctx.fill();ctx.fillRect(sx-bw*.32,fy-bh*.65,bw*.64,bh*.62);ctx.font="10px monospace";ctx.textAlign="center";ctx.fillText("JOUEUR",sx,fy-bh*.98);ctx.restore();
+ }
+
  const light=ctx.createRadialGradient(w/2,h*.54,5,w/2,h*.54,w*.55);light.addColorStop(0,"rgba(210,220,205,.12)");light.addColorStop(1,"rgba(0,0,0,.62)");ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
  const vignette=ctx.createRadialGradient(w/2,h/2,h*.2,w/2,h/2,h*.8);vignette.addColorStop(0,"transparent");vignette.addColorStop(1,"rgba(0,0,0,.8)");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
  if(gameEscaped){ctx.fillStyle="#000c";ctx.fillRect(0,0,w,h);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold 30px monospace";ctx.fillText("VOUS ÊTES SORTI",w/2,h/2);ctx.font="14px monospace";ctx.fillText("Vous avez trouvé la sortie.",w/2,h/2+28);ctx.textAlign="left";}
@@ -126,12 +242,14 @@ function gameLoop(timestamp){
  drawGameScene();gameFrame=window.requestAnimationFrame(gameLoop);
 }
 function showGameScreen(lobby){
+ startMultiplayer(lobby).catch(error=>{console.error('Multijoueur :',error);setNetworkStatus('Connexion multijoueur impossible');});
  activeGameLobbyId=lobby.id;heroSection.hidden=true;activeRoom.hidden=true;publicPanel.hidden=true;gameScreen.hidden=false;
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
  unlockGameAudio();
  if(gameFrame===null){gameEscaped=false;lastStepTime=0;gamePlayer.x=64;gamePlayer.y=64;gamePlayer.angle=0;const hint=document.querySelector("#game-hint");if(hint)hint.textContent="Z/W : avancer · S : reculer · Souris : regarder · Q/D : tourner";gameLastFrame=0;gameFrame=window.requestAnimationFrame(gameLoop);}else drawGameScene();
 }
 function stopGameScreen(){
+ stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
  gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
