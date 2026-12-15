@@ -5,7 +5,7 @@ export const GAME3D_CONFIG = Object.freeze({
   lighting: "flashlight",
   creatureMode: "player",
   world: {
-    cellSize: 8,
+    cellSize: 5.2,
     wallHeight: 4.2,
     wallThickness: 0.35,
     fogNear: 2,
