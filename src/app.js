@@ -161,10 +161,10 @@ async function onSignal(message){
 async function startMultiplayer(lobby){
  if(realtimeLobbyId===lobby.id&&realtimeClient)return;
  await stopMultiplayer();
- if(!window.Ably?.Realtime){setNetworkStatus("Bibliothèque Ably indisponible");return;}
+ if(!window.AblyPubSub?.createClient){setNetworkStatus("Bibliothèque Ably Pub/Sub v3 indisponible");return;}
  const user=await playerReady;realtimeUid=user.uid;realtimeLobbyId=lobby.id;realtimeLobby=lobby;
  setNetworkStatus("Connexion au service de signalisation…");
- realtimeClient=new window.Ably.Realtime({authCallback:async(_params,callback)=>{
+ realtimeClient=window.AblyPubSub.createClient({authCallback:async(_params,callback)=>{
   try{
    const u=await playerReady,idToken=await u.getIdToken(true);
    const response=await fetch("/api/ably-token",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({lobbyId:lobby.id}),cache:"no-store"});
@@ -174,7 +174,7 @@ async function startMultiplayer(lobby){
  }});
  realtimeClient.connection.on(change=>{if(change.current==="connected")setNetworkStatus("Signalisation connectée — établissement des connexions directes…");if(change.current==="failed"){setNetworkStatus("Échec de connexion Ably");console.error(change.reason);}});
  realtimeChannel=realtimeClient.channels.get("game:"+lobby.id);
- await new Promise((resolve,reject)=>realtimeChannel.subscribe("webrtc-signal",m=>onSignal(m).catch(e=>console.error("Signal WebRTC",e)),err=>err?reject(err):resolve()));
+ await realtimeChannel.subscribe("webrtc-signal",m=>onSignal(m).catch(e=>console.error("Signal WebRTC",e)));
  if(lobby.hostUid===realtimeUid)setNetworkStatus("En attente des autres joueurs…");
  else{setNetworkStatus("Connexion à l’hôte…");const ready=()=>signalTo(lobby.hostUid,"ready").catch(console.warn);ready();readyRetryTimer=setInterval(ready,1200);}
  stateSendTimer=setInterval(()=>{
@@ -254,6 +254,7 @@ function stopGameScreen(){
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
 function setMovementKey(key,pressed){
+ if(typeof key!=="string"||!key)return;
  const k=key.toLowerCase();
  if(["z","w","arrowup"].includes(k))movementKeys.forward=pressed;
  if(k==="s"||k==="arrowdown")movementKeys.backward=pressed;
@@ -261,7 +262,7 @@ function setMovementKey(key,pressed){
  if(["d","arrowright"].includes(k))movementKeys.turnRight=pressed;
 }
 window.addEventListener("keydown",event=>{if(gameScreen.hidden)return;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key))event.preventDefault();setMovementKey(event.key,true);});
-window.addEventListener("keyup",event=>setMovementKey(event.key,false));
+window.addEventListener("keyup",event=>{if(typeof event.key==="string")setMovementKey(event.key,false);});
 window.addEventListener("blur",()=>{for(const key of Object.keys(movementKeys))movementKeys[key]=false;});
 document.querySelectorAll(".touch-controls [data-dir]").forEach(button=>{
  const dir=button.dataset.dir;
