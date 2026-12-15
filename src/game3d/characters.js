@@ -119,7 +119,7 @@ export function createRemoteCreature(scene, uid) {
       legL.rotation.x=-swing;legR.rotation.x=swing;
       group.position.set(x,moving?Math.abs(Math.sin(animation.phase*2))*0.035:0,z);
       group.rotation.y=Number(state.yaw)||0;
-      group.visible=true;
+      group.visible=state.hidden!==true;
     },
     dispose() {
       scene.remove(group);
