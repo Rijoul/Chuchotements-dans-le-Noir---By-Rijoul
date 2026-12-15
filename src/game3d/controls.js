@@ -16,6 +16,7 @@ export function createFirstPersonControls(camera, domElement, world) {
   let pitch = 0;
   let locked = false;
   let disposed = false;
+  let creatureMode = false;
 
   camera.position.copy(world.spawn);
   camera.rotation.order = "YXZ";
@@ -67,7 +68,7 @@ export function createFirstPersonControls(camera, domElement, world) {
     if (turnRight || turnLeft) yaw += (Number(turnRight) - Number(turnLeft)) * delta * 1.8;
     if (!forwardInput && !sideInput) return false;
 
-    const speed = GAME3D_CONFIG.player.moveSpeed *
+    const speed = GAME3D_CONFIG.player.moveSpeed * (creatureMode ? 1.7 : 1) *
       (keys.has("ShiftLeft") || keys.has("ShiftRight") ? GAME3D_CONFIG.player.sprintMultiplier : 1);
     forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     right.set(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -82,6 +83,12 @@ export function createFirstPersonControls(camera, domElement, world) {
   }
 
   function getPlayerState() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch }; }
+  function setCreatureMode(enabled) {
+    creatureMode=Boolean(enabled);
+    camera.position.y=creatureMode?1.92:GAME3D_CONFIG.player.eyeHeight;
+    camera.fov=creatureMode?88:76;
+    camera.updateProjectionMatrix();
+  }
 
   function dispose() {
     disposed = true;
@@ -94,5 +101,5 @@ export function createFirstPersonControls(camera, domElement, world) {
     window.removeEventListener("blur", onBlur);
   }
 
-  return { update, dispose, getPlayerState, get locked() { return locked; } };
+  return { update, dispose, getPlayerState, setCreatureMode, get locked() { return locked; } };
 }
