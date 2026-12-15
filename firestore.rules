@@ -64,8 +64,11 @@ service cloud.firestore {
     function validHostStatusUpdate() {
       return isHost()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'updatedAt'])
-        && request.resource.data.status in ['waiting', 'in_progress', 'finished']
+          .hasOnly(['status', 'updatedAt', 'creatureUid'])
+        && request.resource.data.status in ['waiting', 'in_progress', 'finished', 'closed']
+        && (request.resource.data.status != 'in_progress'
+          || (request.resource.data.creatureUid is string
+            && request.resource.data.creatureUid in resource.data.playerUids))
         && request.resource.data.updatedAt == request.time
         && request.resource.data.hostUid == resource.data.hostUid
         && request.resource.data.playerUids == resource.data.playerUids
@@ -73,7 +76,11 @@ service cloud.firestore {
         && request.resource.data.maxPlayers == resource.data.maxPlayers
         && request.resource.data.visibility == resource.data.visibility
         && request.resource.data.hostName == resource.data.hostName
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (request.resource.data.status == 'in_progress'
+          ? request.resource.data.creatureUid is string
+          : (!('creatureUid' in request.resource.data)
+            || request.resource.data.creatureUid == resource.data.get('creatureUid', null)));
     }
 
     match /lobbies/{lobbyId} {
