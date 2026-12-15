@@ -23,6 +23,7 @@ export async function createLobby({ playerName, isPrivate }) {
   const lobbyRef = isPrivate ? doc(db, "lobbies", code) : doc(lobbiesRef);
   const lockRef = doc(db, "playerRooms", user.uid);
 
+  const expiresAt = soloExpiry();
   const lobby = {
     hostUid: user.uid,
     hostName: playerName.trim().slice(0, 20),
@@ -31,7 +32,7 @@ export async function createLobby({ playerName, isPrivate }) {
     playerCount: 1,
     maxPlayers: 8,
     playerUids: [user.uid],
-    expiresAt: soloExpiry(),
+    expiresAt,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -44,6 +45,7 @@ export async function createLobby({ playerName, isPrivate }) {
     transaction.set(lobbyRef, lobby);
     transaction.set(lockRef, {
       lobbyId: lobbyRef.id,
+      expiresAt,
       createdAt: serverTimestamp()
     });
   });
@@ -89,6 +91,8 @@ export async function joinLobby(lobbyId) {
     }
     if (playerUids.length >= 8) throw new Error("Ce salon est complet.");
 
+    const hostLockRef = doc(db, "playerRooms", lobby.hostUid);
+    const hostLockSnapshot = await transaction.get(hostLockRef);
     const nextPlayers = [...playerUids, user.uid];
     transaction.update(lobbyRef, {
       playerUids: nextPlayers,
@@ -96,6 +100,9 @@ export async function joinLobby(lobbyId) {
       expiresAt: deleteField(),
       updatedAt: serverTimestamp()
     });
+    if (hostLockSnapshot.exists()) {
+      transaction.update(hostLockRef, { expiresAt: deleteField() });
+    }
     transaction.set(lockRef, {
       lobbyId,
       createdAt: serverTimestamp()
@@ -140,7 +147,13 @@ export async function leaveLobby(lobbyId) {
         updatedAt: serverTimestamp()
       };
       if (remaining.length === 1 && lobby.status === "waiting") {
-        changes.expiresAt = soloExpiry();
+        const expiresAt = soloExpiry();
+        changes.expiresAt = expiresAt;
+        const hostLockRef = doc(db, "playerRooms", lobby.hostUid);
+        const hostLockSnapshot = await transaction.get(hostLockRef);
+        if (hostLockSnapshot.exists()) {
+          transaction.update(hostLockRef, { expiresAt });
+        }
       } else {
         changes.expiresAt = deleteField();
       }
