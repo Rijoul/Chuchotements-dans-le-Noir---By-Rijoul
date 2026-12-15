@@ -1,4 +1,5 @@
-import { createLobby, joinLobby, subscribeToPublicLobbies, getCurrentPlayerId } from "./lobbies.js";
+import { createLobby, joinLobby, subscribeToPublicLobbies } from "./lobbies.js";
+import { playerReady } from "./firebase.js";
 
 const createButton = document.querySelector("#create-lobby");
 const refreshButton = document.querySelector("#refresh-lobbies");
@@ -80,7 +81,14 @@ function showEmptyError(message) {
 }
 
 let unsubscribe = null;
-function startLobbyListener() {
+async function startLobbyListener() {
+  try {
+    await playerReady;
+  } catch (error) {
+    console.error("Firebase anonymous sign-in failed:", error);
+    showEmptyError("Connexion Firebase impossible. Vérifiez que l'authentification anonyme est activée.");
+    return;
+  }
   if (unsubscribe) unsubscribe();
   refreshButton.disabled = true;
   unsubscribe = subscribeToPublicLobbies(renderLobbies, (error) => {
@@ -144,4 +152,4 @@ form.addEventListener("submit", async (event) => {
 });
 
 startLobbyListener();
-console.info("Chuchotements dans le Noir — Firestore initialisé.", getCurrentPlayerId());
+console.info("Chuchotements dans le Noir — initialisation Firebase.");
