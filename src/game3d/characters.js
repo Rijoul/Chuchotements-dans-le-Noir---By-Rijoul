@@ -63,7 +63,7 @@ export function createRemoteHuman(scene, uid) {
       leftArm.rotation.x = -swing * 0.7; rightArm.rotation.x = swing * 0.7;
       group.position.set(x, animation.moving ? Math.abs(Math.sin(animation.phase * 2)) * 0.025 : 0, z);
       group.rotation.y = Number(state.yaw) || 0;
-      group.visible = state.hidden !== true;
+      group.visible = true;
     },
     dispose() {
       scene.remove(group);
@@ -119,7 +119,7 @@ export function createRemoteCreature(scene, uid) {
       legL.rotation.x=-swing;legR.rotation.x=swing;
       group.position.set(x,moving?Math.abs(Math.sin(animation.phase*2))*0.035:0,z);
       group.rotation.y=Number(state.yaw)||0;
-      group.visible=state.hidden!==true;
+      group.visible=true;
     },
     dispose() {
       scene.remove(group);
