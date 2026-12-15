@@ -3,7 +3,7 @@ import { GAME3D_CONFIG } from "./config.js";
 import { createLabyrinthWorld } from "./world.js";
 import { createFirstPersonControls } from "./controls.js";
 import { createFlashlight } from "./lighting.js";
-import { createRemoteHuman } from "./characters.js";
+import { createRemoteHuman, createRemoteCreature } from "./characters.js";
 
 export function createLabyrinthGame3D(container) {
   if (!(container instanceof HTMLElement)) {
@@ -45,13 +45,30 @@ export function createLabyrinthGame3D(container) {
     for (const player of players) {
       if (!player?.uid || player.uid === "local") continue;
       active.add(player.uid);
+      const role=player.role==="creature"?"creature":"human";
       let character = remoteCharacters.get(player.uid);
-      if (!character) { character = createRemoteHuman(scene, player.uid); remoteCharacters.set(player.uid, character); }
+      if (!character || character.role!==role) {
+        character?.dispose();
+        character=role==="creature"?createRemoteCreature(scene,player.uid):createRemoteHuman(scene,player.uid);
+        remoteCharacters.set(player.uid,character);
+      }
       character.update(player);
     }
     for (const [uid, character] of remoteCharacters) {
       if (!active.has(uid)) { character.dispose(); remoteCharacters.delete(uid); }
     }
+  }
+
+  let creatureMode=false;
+  let flashlightUserEnabled=true;
+  function setCreatureMode(enabled){
+    creatureMode=Boolean(enabled);
+    controls.setCreatureMode(creatureMode);
+    flashlight.setEnabled(flashlightUserEnabled && !creatureMode);
+  }
+  function setFlashlightEnabled(enabled){
+    flashlightUserEnabled=Boolean(enabled);
+    flashlight.setEnabled(flashlightUserEnabled && !creatureMode);
   }
 
   let frameId = 0;
@@ -88,7 +105,8 @@ export function createLabyrinthGame3D(container) {
     controls,
     getPlayerState: controls.getPlayerState,
     updateRemotePlayers,
-    setFlashlightEnabled: flashlight.setEnabled,
+    setCreatureMode,
+    setFlashlightEnabled,
     destroy() {
       if (!running) return;
       running = false;
