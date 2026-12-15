@@ -2,6 +2,7 @@ import { createLobby, joinLobby, subscribeToPublicLobbies, getCurrentPlayerId } 
 
 const createButton = document.querySelector("#create-lobby");
 const refreshButton = document.querySelector("#refresh-lobbies");
+const joinPrivateButton = document.querySelector("#join-private");
 const dialog = document.querySelector("#lobby-dialog");
 const form = dialog.querySelector("form");
 const note = document.querySelector("#dialog-note");
@@ -96,6 +97,17 @@ createButton.addEventListener("click", () => {
 });
 
 refreshButton.addEventListener("click", startLobbyListener);
+
+joinPrivateButton.addEventListener("click", async () => {
+  const code = window.prompt("Saisissez le code du salon privé :");
+  if (!code) return;
+  try {
+    await joinLobby(code.trim().toUpperCase());
+    window.alert("Vous avez rejoint le salon privé. La salle de jeu sera ajoutée à l'étape suivante.");
+  } catch (error) {
+    window.alert(error.message || "Impossible de rejoindre ce salon privé.");
+  }
+});
 
 form.addEventListener("submit", async (event) => {
   if (event.submitter?.value !== "create") return;
