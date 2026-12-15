@@ -80,7 +80,10 @@ function playFootstep(){
  src.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);src.start(t);src.stop(t+.17);
  const osc=audioContext.createOscillator(),body=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(90+Math.random()*25,t);osc.frequency.exponentialRampToValueAtTime(45,t+.1);body.gain.setValueAtTime(vol*.3,t);body.gain.exponentialRampToValueAtTime(.001,t+.12);osc.connect(body);body.connect(audioContext.destination);osc.start(t);osc.stop(t+.13);
 }
-function updateFootsteps(timestamp,moving){if(!moving||gameEscaped){lastStepTime=0;return;}if(!lastStepTime||timestamp-lastStepTime>460){playFootstep();lastStepTime=timestamp;}}
+function updateFootsteps(timestamp,moving){if(!moving||gameEscaped){lastStepTime=0;return;}if(!lastStepTime||timestamp-lastStepTime>(realtimeUid===creatureUid?330:460)){playFootstep();lastStepTime=timestamp;}}
+function unlockAudioFromGesture(){unlockGameAudio();if(audioContext?.state==="suspended")audioContext.resume().catch(()=>{});}
+game3dContainer?.addEventListener("pointerdown",unlockAudioFromGesture,{passive:true});
+footstepSoundButton?.addEventListener("pointerdown",unlockAudioFromGesture,{passive:true});
 footstepSoundButton?.addEventListener("click",()=>{footstepEnabled=!footstepEnabled;footstepSoundButton.textContent=footstepEnabled?"SON : ACTIVÉ":"SON : COUPÉ";footstepSoundButton.setAttribute("aria-pressed",String(footstepEnabled));if(footstepEnabled)unlockGameAudio();});
 footstepVolume?.addEventListener("input",()=>{if(Number(footstepVolume.value)>0)unlockGameAudio();});
 
@@ -294,9 +297,11 @@ async function showGameScreen(lobby){
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
   game3d=createLabyrinthGame3D(game3dContainer);
+  game3d.setMovementListener((moving,timestamp)=>updateFootsteps(timestamp,moving));
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
-  setNetworkStatus("Labyrinthe 3D actif — synchronisation des positions 3D à venir.");
+  game3d.setMovementListener((moving,timestamp)=>updateFootsteps(timestamp,moving));
+  setNetworkStatus("Labyrinthe 3D actif — commandes tactiles disponibles sur mobile.");
  } catch(error) {
   console.error("Initialisation 3D impossible :",error);
   game3dContainer.hidden=true;gameCanvas.hidden=false;
