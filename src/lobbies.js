@@ -1,19 +1,10 @@
 import {
   addDoc, collection, doc, getDoc, onSnapshot, query,
-  runTransaction, serverTimestamp, where, orderBy, limit, setDoc
+  runTransaction, serverTimestamp, where, limit, setDoc
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import { db } from "./firebase.js";
+import { db, playerReady } from "./firebase.js";
 
 const lobbiesRef = collection(db, "lobbies");
-
-function getPlayerId() {
-  let id = sessionStorage.getItem("cdn-player-id");
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem("cdn-player-id", id);
-  }
-  return id;
-}
 
 function makePrivateCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
@@ -21,16 +12,17 @@ function makePrivateCode() {
 }
 
 export async function createLobby({ playerName, isPrivate }) {
-  const hostId = getPlayerId();
+  const user = await playerReady;
   const code = isPrivate ? makePrivateCode() : null;
+
   const lobby = {
-    hostId,
+    hostUid: user.uid,
     hostName: playerName.trim().slice(0, 20),
     visibility: isPrivate ? "private" : "public",
     status: "waiting",
     playerCount: 1,
     maxPlayers: 8,
-    players: [hostId],
+    playerUids: [user.uid],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -46,20 +38,20 @@ export function subscribeToPublicLobbies(onChange, onError) {
   const publicQuery = query(
     lobbiesRef,
     where("visibility", "==", "public"),
-    orderBy("createdAt", "desc"),
-    limit(30)
+    limit(50)
   );
 
   return onSnapshot(publicQuery, (snapshot) => {
     const lobbies = snapshot.docs
       .map((item) => ({ id: item.id, ...item.data() }))
-      .filter((lobby) => lobby.status === "waiting");
+      .filter((lobby) => lobby.status === "waiting")
+      .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     onChange(lobbies);
   }, onError);
 }
 
 export async function joinLobby(lobbyId) {
-  const playerId = getPlayerId();
+  const user = await playerReady;
   const lobbyRef = doc(db, "lobbies", lobbyId);
 
   await runTransaction(db, async (transaction) => {
@@ -67,25 +59,28 @@ export async function joinLobby(lobbyId) {
     if (!snapshot.exists()) throw new Error("Ce salon n'existe pas ou le code est incorrect.");
 
     const lobby = snapshot.data();
-    const players = Array.isArray(lobby.players) ? lobby.players : [];
+    const playerUids = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
 
-    if (players.includes(playerId)) return;
+    if (playerUids.includes(user.uid)) return;
     if (lobby.status !== "waiting") throw new Error("Cette partie a déjà commencé.");
-    if (players.length >= 8) throw new Error("Ce salon est complet.");
+    if (playerUids.length >= 8) throw new Error("Ce salon est complet.");
 
+    const nextPlayers = [...playerUids, user.uid];
     transaction.update(lobbyRef, {
-      players: [...players, playerId],
-      playerCount: players.length + 1,
+      playerUids: nextPlayers,
+      playerCount: nextPlayers.length,
       updatedAt: serverTimestamp()
     });
   });
 }
 
 export async function getLobby(lobbyId) {
+  await playerReady;
   const snapshot = await getDoc(doc(db, "lobbies", lobbyId));
   return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
 }
 
-export function getCurrentPlayerId() {
-  return getPlayerId();
+export async function getCurrentPlayerId() {
+  const user = await playerReady;
+  return user.uid;
 }
