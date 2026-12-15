@@ -18,7 +18,7 @@
       <span class="connection-status"><span class="status-dot"></span> EN ATTENTE</span>
     </header>
 
-    <section class="hero">
+    <section class="hero" id="hero-section">
       <p class="eyebrow">UNE EXPÉRIENCE MULTIJOUEUR</p>
       <h1>Le silence<br><em>est votre seul allié.</em></h1>
       <p class="intro">Dans l'obscurité, chaque bruit révèle votre présence. Écoutez. Avancez. Ne vous faites pas repérer.</p>
@@ -48,6 +48,34 @@
         <button class="button button-secondary" id="leave-room" type="button">Quitter le lobby</button>
         <button class="button button-danger" id="delete-room" type="button" hidden>Supprimer le salon</button>
       </div>
+    </section>
+
+
+    <section id="game-screen" class="game-screen" hidden aria-label="Écran de jeu">
+      <div class="game-heading">
+        <div>
+          <p class="eyebrow">EXPLORATION EN COURS</p>
+          <h2>Ne faites aucun bruit.</h2>
+          <p id="game-player-count" class="game-subtitle">Joueurs connectés : —</p>
+        </div>
+        <span class="game-status"><span class="status-dot"></span> PARTIE EN COURS</span>
+      </div>
+      <div class="game-board-wrap">
+        <canvas id="game-canvas" width="800" height="512" aria-label="Carte du jeu. Déplacez-vous avec ZQSD ou les flèches."></canvas>
+      </div>
+      <div class="game-footer">
+        <p id="game-hint">Déplacement : ZQSD ou flèches directionnelles.</p>
+        <button class="button button-danger" id="exit-game" type="button">Quitter la partie</button>
+      </div>
+      <div class="touch-controls" aria-label="Commandes tactiles">
+        <button type="button" data-dir="up" aria-label="Haut">▲</button>
+        <div>
+          <button type="button" data-dir="left" aria-label="Gauche">◀</button>
+          <button type="button" data-dir="down" aria-label="Bas">▼</button>
+          <button type="button" data-dir="right" aria-label="Droite">▶</button>
+        </div>
+      </div>
+      <p class="prototype-note">Prototype de déplacement local : les positions ne sont pas encore synchronisées entre les joueurs. La connexion WebRTC sera ajoutée à l'étape suivante.</p>
     </section>
 
     <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
