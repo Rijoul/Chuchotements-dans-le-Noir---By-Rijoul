@@ -81,8 +81,20 @@ function playFootstep(){
  const osc=audioContext.createOscillator(),body=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(90+Math.random()*25,t);osc.frequency.exponentialRampToValueAtTime(45,t+.1);body.gain.setValueAtTime(vol*.3,t);body.gain.exponentialRampToValueAtTime(.001,t+.12);osc.connect(body);body.connect(audioContext.destination);osc.start(t);osc.stop(t+.13);
 }
 function updateFootsteps(timestamp,moving){if(!moving||gameEscaped){lastStepTime=0;return;}if(!lastStepTime||timestamp-lastStepTime>(realtimeUid===creatureUid?330:460)){playFootstep();lastStepTime=timestamp;}}
-function unlockAudioFromGesture(){unlockGameAudio();if(audioContext?.state==="suspended")audioContext.resume().catch(()=>{});}
-game3dContainer?.addEventListener("pointerdown",unlockAudioFromGesture,{passive:true});
+function unlockAudioFromGesture(){
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtor)return;
+ if(!audioContext)audioContext=new AudioCtor();
+ if(audioContext.state!=="running")audioContext.resume().catch(()=>{});
+ if(!footstepNoiseBuffer){
+  const n=Math.floor(audioContext.sampleRate*.2);
+  footstepNoiseBuffer=audioContext.createBuffer(1,n,audioContext.sampleRate);
+  const d=footstepNoiseBuffer.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+ }
+}
+gameScreen.addEventListener("pointerdown",unlockAudioFromGesture,{passive:true});
+gameScreen.addEventListener("touchstart",unlockAudioFromGesture,{passive:true});
 footstepSoundButton?.addEventListener("pointerdown",unlockAudioFromGesture,{passive:true});
 footstepSoundButton?.addEventListener("click",()=>{footstepEnabled=!footstepEnabled;footstepSoundButton.textContent=footstepEnabled?"SON : ACTIVÉ":"SON : COUPÉ";footstepSoundButton.setAttribute("aria-pressed",String(footstepEnabled));if(footstepEnabled)unlockGameAudio();});
 footstepVolume?.addEventListener("input",()=>{if(Number(footstepVolume.value)>0)unlockGameAudio();});
@@ -297,7 +309,6 @@ async function showGameScreen(lobby){
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
   game3d=createLabyrinthGame3D(game3dContainer);
-  game3d.setMovementListener((moving,timestamp)=>updateFootsteps(timestamp,moving));
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
   game3d.setMovementListener((moving,timestamp)=>updateFootsteps(timestamp,moving));
