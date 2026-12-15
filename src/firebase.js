@@ -3,7 +3,8 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/11.10.0/firebas
 import {
   getAuth,
   onAuthStateChanged,
-  signInAnonymously
+  signInAnonymously,
+  deleteUser
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const firebaseConfig = {
@@ -36,3 +37,12 @@ export const playerReady = new Promise((resolve, reject) => {
     }
   }, reject);
 });
+
+
+// Supprime l'identité anonyme actuelle puis crée une nouvelle identité Firebase.
+export async function recreateAnonymousAccount() {
+  const currentUser = auth.currentUser;
+  if (currentUser) await deleteUser(currentUser);
+  const credential = await signInAnonymously(auth);
+  return credential.user;
+}
