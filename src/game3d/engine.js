@@ -72,6 +72,8 @@ export function createLabyrinthGame3D(container) {
     }
     return result;
   }
+  function getWorldState(){return world.getInteractablesState();}
+  function applyWorldState(states){world.applyInteractablesState(states);}
   function setCreatureMode(enabled){
     creatureMode=Boolean(enabled);
     controls.setCreatureMode(creatureMode);
@@ -120,6 +122,8 @@ export function createLabyrinthGame3D(container) {
     getPlayerState: controls.getPlayerState,
     updateRemotePlayers,
     interact,
+    getWorldState,
+    applyWorldState,
     setCreatureMode,
     setFlashlightEnabled,
     setMovementListener(callback){movementListener=typeof callback==="function"?callback:()=>{};},
