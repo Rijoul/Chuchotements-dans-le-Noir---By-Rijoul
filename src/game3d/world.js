@@ -91,6 +91,127 @@ export function createLabyrinthWorld(scene) {
     scene.add(pipe);
   }
 
+
+  // Plafond sombre : ferme visuellement les couloirs du complexe souterrain.
+  const ceilingMaterial = new THREE.MeshStandardMaterial({
+    color: 0x242b26,
+    map: wallTexture,
+    roughness: 1,
+    side: THREE.DoubleSide
+  });
+  const ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(columns * cellSize, rows * cellSize),
+    ceilingMaterial
+  );
+  ceiling.rotation.x = -Math.PI / 2;
+  ceiling.position.y = wallHeight;
+  scene.add(ceiling);
+
+  // Réseau de câbles au plafond, instancié pour limiter les draw calls.
+  const cableMaterial = new THREE.MeshStandardMaterial({
+    color: 0x171d19,
+    metalness: 0.62,
+    roughness: 0.58
+  });
+  const cableGeometry = new THREE.CylinderGeometry(0.045, 0.045, cellSize * 0.92, 7);
+  const horizontalCells = [];
+  const verticalCells = [];
+  for (let row = 1; row < rows - 1; row++) {
+    for (let column = 1; column < columns - 1; column++) {
+      if (LABYRINTH_LAYOUT[row][column] !== "0") continue;
+      if (LABYRINTH_LAYOUT[row][column + 1] === "0") horizontalCells.push([row,column]);
+      if (LABYRINTH_LAYOUT[row + 1][column] === "0") verticalCells.push([row,column]);
+    }
+  }
+  const dummy = new THREE.Object3D();
+  function makeCableRun(cells, axis) {
+    if (!cells.length) return null;
+    const mesh = new THREE.InstancedMesh(cableGeometry, cableMaterial, cells.length);
+    cells.forEach(([row,column], index) => {
+      dummy.position.set(
+        column * cellSize + cellSize / 2 - offsetX,
+        wallHeight - 0.18,
+        row * cellSize + cellSize / 2 - offsetZ
+      );
+      dummy.rotation.set(axis === "z" ? Math.PI / 2 : 0, 0, axis === "x" ? Math.PI / 2 : 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    scene.add(mesh);
+    return mesh;
+  }
+  const horizontalCables = makeCableRun(horizontalCells, "x");
+  const verticalCables = makeCableRun(verticalCells, "z");
+
+  // Flaques et petits débris : peu de géométries, beaucoup d'instances.
+  const puddleGeometry = new THREE.CircleGeometry(1, 18);
+  const puddleMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x53645d,
+    roughness: 0.16,
+    metalness: 0.58,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide
+  });
+  const puddleCells = [];
+  let detailSeed = 9341;
+  const detailRandom = () => {
+    detailSeed = (detailSeed * 1664525 + 1013904223) >>> 0;
+    return detailSeed / 4294967296;
+  };
+  for (let row = 1; row < rows - 1; row++) {
+    for (let column = 1; column < columns - 1; column++) {
+      if (LABYRINTH_LAYOUT[row][column] === "0" && detailRandom() > 0.76) {
+        puddleCells.push([row,column,0.45 + detailRandom() * 1.15,0.22 + detailRandom() * 0.48]);
+      }
+    }
+  }
+  const puddles = new THREE.InstancedMesh(puddleGeometry, puddleMaterial, puddleCells.length);
+  puddleCells.forEach(([row,column,scaleX,scaleZ], index) => {
+    dummy.position.set(
+      column * cellSize + cellSize * (0.25 + detailRandom() * 0.5) - offsetX,
+      0.006,
+      row * cellSize + cellSize * (0.25 + detailRandom() * 0.5) - offsetZ
+    );
+    dummy.rotation.set(-Math.PI / 2, detailRandom() * Math.PI, 0);
+    dummy.scale.set(scaleX, scaleZ, 1);
+    dummy.updateMatrix();
+    puddles.setMatrixAt(index, dummy.matrix);
+  });
+  puddles.instanceMatrix.needsUpdate = true;
+  scene.add(puddles);
+
+  const debrisGeometry = new THREE.BoxGeometry(0.16, 0.07, 0.24);
+  const debrisMaterial = new THREE.MeshStandardMaterial({
+    color: 0x343a34,
+    roughness: 0.98,
+    metalness: 0.12
+  });
+  const debrisCells = [];
+  for (let row = 1; row < rows - 1; row++) {
+    for (let column = 1; column < columns - 1; column++) {
+      if (LABYRINTH_LAYOUT[row][column] === "0" && detailRandom() > 0.91) {
+        debrisCells.push([row,column]);
+      }
+    }
+  }
+  const debris = new THREE.InstancedMesh(debrisGeometry, debrisMaterial, debrisCells.length);
+  debrisCells.forEach(([row,column], index) => {
+    dummy.position.set(
+      column * cellSize + (detailRandom() > 0.5 ? 1 : cellSize - 1) - offsetX,
+      0.035,
+      row * cellSize + (detailRandom() > 0.5 ? 1 : cellSize - 1) - offsetZ
+    );
+    dummy.rotation.set(0, detailRandom() * Math.PI, detailRandom() * 0.15);
+    dummy.scale.set(0.7 + detailRandom(), 0.7 + detailRandom(), 0.7 + detailRandom());
+    dummy.updateMatrix();
+    debris.setMatrixAt(index, dummy.matrix);
+  });
+  debris.instanceMatrix.needsUpdate = true;
+  scene.add(debris);
+
   return {
     wallMeshes,
     bounds: {
@@ -104,6 +225,19 @@ export function createLabyrinthWorld(scene) {
       scene.remove(floor);
       floor.geometry.dispose();
       floor.material.dispose();
+      scene.remove(ceiling);
+      ceiling.geometry.dispose();
+      ceilingMaterial.dispose();
+      if (horizontalCables) scene.remove(horizontalCables);
+      if (verticalCables) scene.remove(verticalCables);
+      scene.remove(puddles);
+      scene.remove(debris);
+      cableGeometry.dispose();
+      cableMaterial.dispose();
+      puddleGeometry.dispose();
+      puddleMaterial.dispose();
+      debrisGeometry.dispose();
+      debrisMaterial.dispose();
       for (const mesh of wallMeshes) {
         scene.remove(mesh);
       }
