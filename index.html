@@ -38,6 +38,24 @@
         <span class="capacity" id="room-status">EN ATTENTE</span>
       </div>
       <p class="room-description" id="room-description">En attente des autres joueurs…</p>
+      <div class="lobby-scene" aria-label="Salle d'attente des joueurs">
+        <div class="lobby-scene-top">
+          <span>CODE DU SALON : <strong id="lobby-scene-code">—</strong></span>
+          <span class="lobby-scene-name" id="lobby-scene-name">VOTRE SALON</span>
+          <span>RÉGION : EUROPE</span>
+        </div>
+        <div class="lobby-room-art">
+          <div class="room-lamp"></div><div class="room-window"></div><div class="room-door"></div>
+          <div class="room-floor"></div>
+          <div class="lobby-player-slots" id="lobby-player-slots"></div>
+          <div class="lobby-room-caption">EN ATTENTE DES AUTRES JOUEURS</div>
+        </div>
+        <div class="lobby-scene-bottom">
+          <span>1. JOUEURS <b>›</b> 2. PRÊT</span>
+          <span id="lobby-ready-count">0/8 JOUEURS</span>
+        </div>
+      </div>
+
       <div class="room-details">
         <div><span>HÔTE</span><strong id="room-host">—</strong></div>
         <div><span>JOUEURS</span><strong id="room-count">1/8</strong></div>
@@ -64,7 +82,7 @@
         <canvas id="game-canvas" width="800" height="512" aria-label="Carte du jeu. Déplacez-vous avec ZQSD ou les flèches."></canvas>
       </div>
       <div class="game-footer">
-        <p id="game-hint">Déplacement : ZQSD ou flèches directionnelles.</p>
+        <p id="game-hint">ZQSD/WASD : avancer · Souris ou flèches : regarder.</p>
         <button class="button button-danger" id="exit-game" type="button">Quitter la partie</button>
       </div>
       <div class="touch-controls" aria-label="Commandes tactiles">
