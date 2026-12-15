@@ -81,8 +81,10 @@ async function showRoom(lobbyId, privateCode = null) {
   unsubscribeRoom = subscribeToLobby(lobbyId, (lobby) => {
     if (!lobby) {
       clearSoloTimer();
-      roomDescription.textContent = "Ce lobby a été supprimé ou a expiré.";
-      leaveRoomButton.hidden = true;
+      roomDescription.textContent = "Ce lobby a été supprimé ou a expiré. Vous pouvez retourner aux salons.";
+      leaveRoomButton.hidden = false;
+      leaveRoomButton.disabled = false;
+      leaveRoomButton.textContent = "Retour aux salons";
       deleteRoomButton.hidden = true;
       return;
     }
