@@ -343,6 +343,17 @@ function stopGameScreen(){
 function performWorldInteraction(){
  if(!game3d)return;
  const result=game3d.interact();
+ if(result.ok && ["door","switch"].includes(result.type)){
+  if(realtimeLobby?.hostUid===realtimeUid){
+   sendSnapshot();
+  }else{
+   const hostChannel=dataChannels.get(realtimeLobby?.hostUid);
+   if(hostChannel?.readyState==="open")hostChannel.send(JSON.stringify({
+    type:"world-interaction",
+    state:{id:result.id,type:result.type,...result.state}
+   }));
+  }
+ }
  const hint=document.querySelector("#game-hint");
  if(hint)hint.textContent=result.message||"Rien à portée de main.";
 }
