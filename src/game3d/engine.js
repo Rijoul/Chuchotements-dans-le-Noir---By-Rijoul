@@ -15,7 +15,7 @@ export function createLabyrinthGame3D(container) {
   scene.fog = new THREE.Fog(
     0x050706,
     GAME3D_CONFIG.world.fogNear,
-    GAME3D_CONFIG.world.fogFar
+    GAME3D_CONFIG.world.fogFar * 1.5
   );
 
   const camera = new THREE.PerspectiveCamera(76, 1, 0.08, 180);
