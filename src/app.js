@@ -53,6 +53,29 @@ let gameLastFrame = 0;
 let activeGameLobbyId = null;
 let gameEscaped = false;
 
+
+const footstepSoundButton = document.querySelector("#footstep-sound");
+const footstepVolume = document.querySelector("#footstep-volume");
+let audioContext = null, footstepNoiseBuffer = null, footstepEnabled = true, lastStepTime = 0;
+function unlockGameAudio(){
+ const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;
+ if(!audioContext)audioContext=new AudioCtor();
+ if(audioContext.state==="suspended")audioContext.resume().catch(()=>{});
+ if(!footstepNoiseBuffer){const n=Math.floor(audioContext.sampleRate*.2);footstepNoiseBuffer=audioContext.createBuffer(1,n,audioContext.sampleRate);const d=footstepNoiseBuffer.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);}
+}
+function playFootstep(){
+ if(!footstepEnabled||!audioContext||audioContext.state!=="running")return;
+ const t=audioContext.currentTime,vol=Math.max(0,Number(footstepVolume?.value??55)/100)*.22;
+ const src=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),gain=audioContext.createGain();
+ src.buffer=footstepNoiseBuffer;filter.type="lowpass";filter.frequency.value=550+Math.random()*450;
+ gain.gain.setValueAtTime(vol*(.35+Math.random()*.2),t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
+ src.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);src.start(t);src.stop(t+.17);
+ const osc=audioContext.createOscillator(),body=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(90+Math.random()*25,t);osc.frequency.exponentialRampToValueAtTime(45,t+.1);body.gain.setValueAtTime(vol*.3,t);body.gain.exponentialRampToValueAtTime(.001,t+.12);osc.connect(body);body.connect(audioContext.destination);osc.start(t);osc.stop(t+.13);
+}
+function updateFootsteps(timestamp,moving){if(!moving||gameEscaped){lastStepTime=0;return;}if(!lastStepTime||timestamp-lastStepTime>460){playFootstep();lastStepTime=timestamp;}}
+footstepSoundButton?.addEventListener("click",()=>{footstepEnabled=!footstepEnabled;footstepSoundButton.textContent=footstepEnabled?"SON : ACTIVÉ":"SON : COUPÉ";footstepSoundButton.setAttribute("aria-pressed",String(footstepEnabled));if(footstepEnabled)unlockGameAudio();});
+footstepVolume?.addEventListener("input",()=>{if(Number(footstepVolume.value)>0)unlockGameAudio();});
+
 const movementKeys = { forward:false, backward:false, turnLeft:false, turnRight:false };
 const gamePlayer = { x:64, y:64, angle:0, speed:125 };
 const gameWalls = [
@@ -93,6 +116,7 @@ function gameLoop(timestamp){
  const delta=Math.min((timestamp-(gameLastFrame||timestamp))/1000,.04);gameLastFrame=timestamp;
  gamePlayer.angle+=(Number(movementKeys.turnRight)-Number(movementKeys.turnLeft))*1.8*delta;
  const direction=Number(movementKeys.forward)-Number(movementKeys.backward);
+ updateFootsteps(timestamp,direction!==0);
  const dx=Math.cos(gamePlayer.angle)*direction*gamePlayer.speed*delta,dy=Math.sin(gamePlayer.angle)*direction*gamePlayer.speed*delta;
  if(!gameEscaped){
   if(!collidesAt(gamePlayer.x+dx,gamePlayer.y))gamePlayer.x+=dx;
@@ -104,11 +128,12 @@ function gameLoop(timestamp){
 function showGameScreen(lobby){
  activeGameLobbyId=lobby.id;heroSection.hidden=true;activeRoom.hidden=true;publicPanel.hidden=true;gameScreen.hidden=false;
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
- if(gameFrame===null){gameEscaped=false;gamePlayer.x=64;gamePlayer.y=64;gamePlayer.angle=0;const hint=document.querySelector("#game-hint");if(hint)hint.textContent="Z/W : avancer · S : reculer · Souris : regarder · Q/D : tourner";gameLastFrame=0;gameFrame=window.requestAnimationFrame(gameLoop);}else drawGameScene();
+ unlockGameAudio();
+ if(gameFrame===null){gameEscaped=false;lastStepTime=0;gamePlayer.x=64;gamePlayer.y=64;gamePlayer.angle=0;const hint=document.querySelector("#game-hint");if(hint)hint.textContent="Z/W : avancer · S : reculer · Souris : regarder · Q/D : tourner";gameLastFrame=0;gameFrame=window.requestAnimationFrame(gameLoop);}else drawGameScene();
 }
 function stopGameScreen(){
  gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
- for(const key of Object.keys(movementKeys))movementKeys[key]=false;heroSection.hidden=false;document.exitPointerLock?.();
+ for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
 function setMovementKey(key,pressed){
  const k=key.toLowerCase();
@@ -357,6 +382,15 @@ joinPrivateButton.addEventListener("click", async () => {
   } catch (error) {
     window.alert(error.message || "Impossible de rejoindre ce salon privé.");
   }
+});
+
+
+exitGameButton?.addEventListener("click", async () => {
+ if(!activeLobbyId||leavingRoom)return;
+ leavingRoom=true;exitGameButton.disabled=true;leaveRoomButton.disabled=true;
+ try{await leaveLobby(activeLobbyId);stopGameScreen();hideRoom();}
+ catch(error){console.error("Quitter la partie:",error);window.alert(error.message||"Impossible de quitter la partie.");}
+ finally{leavingRoom=false;exitGameButton.disabled=false;leaveRoomButton.disabled=false;}
 });
 
 leaveRoomButton.addEventListener("click", async () => {
