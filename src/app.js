@@ -5,6 +5,7 @@ import {
 } from "./lobbies.js";
 import { playerReady, recreateAnonymousAccount } from "./firebase.js";
 import { prepareAccountReset } from "./lobbies.js";
+import { createLabyrinthGame3D } from "./game3d/engine.js";
 
 const settingsDialog = document.querySelector("#settings-dialog");
 const openSettingsButton = document.querySelector("#open-settings");
@@ -25,6 +26,10 @@ const activeRoom = document.querySelector("#active-room");
 const heroSection = document.querySelector("#hero-section");
 const gameScreen = document.querySelector("#game-screen");
 const gameCanvas = document.querySelector("#game-canvas");
+const game3dContainer = document.querySelector("#game3d-container");
+const flashlightToggle = document.querySelector("#flashlight-toggle");
+let game3d = null;
+let flashlightEnabled = true;
 const gamePlayerCount = document.querySelector("#game-player-count");
 const exitGameButton = document.querySelector("#exit-game");
 const publicPanel = document.querySelector("#public-lobbies-panel");
@@ -89,7 +94,7 @@ const peerConnections = new Map(), dataChannels = new Map(), remotePlayers = new
 let realtimeClient=null, realtimeChannel=null, realtimeUid=null, realtimeLobbyId=null, realtimeLobby=null;
 let readyRetryTimer=null, stateSendTimer=null;
 
-function setNetworkStatus(message){const el=document.querySelector("#game-network-status");if(el)el.textContent=message;}
+function setNetworkStatus(message){const el=document.querySelector("#game-network-status");if(el)el.textContent=game3d && /Joueurs connectés en direct/.test(message) ? "Signalisation active — synchronisation des positions 3D à venir." : message;}
 function normAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a;}
 async function signalTo(to,type,payload={}){if(realtimeChannel&&to)await realtimeChannel.publish("webrtc-signal",{to,type,payload});}
 
@@ -241,18 +246,36 @@ function gameLoop(timestamp){
  }
  drawGameScene();gameFrame=window.requestAnimationFrame(gameLoop);
 }
-function showGameScreen(lobby){
- startMultiplayer(lobby).catch(error=>{console.error('Multijoueur :',error);setNetworkStatus('Connexion multijoueur impossible');});
+async function showGameScreen(lobby){
+ if(activeGameLobbyId===lobby.id && game3d)return;
  activeGameLobbyId=lobby.id;heroSection.hidden=true;activeRoom.hidden=true;publicPanel.hidden=true;gameScreen.hidden=false;
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
  unlockGameAudio();
- if(gameFrame===null){gameEscaped=false;lastStepTime=0;gamePlayer.x=64;gamePlayer.y=64;gamePlayer.angle=0;const hint=document.querySelector("#game-hint");if(hint)hint.textContent="Z/W : avancer · S : reculer · Souris : regarder · Q/D : tourner";gameLastFrame=0;gameFrame=window.requestAnimationFrame(gameLoop);}else drawGameScene();
+ const hint=document.querySelector("#game-hint");
+ if(hint)hint.textContent="Z/Q/S/D ou ZQSD : se déplacer · Souris : regarder · Maj : courir · Échap : libérer la souris.";
+ gameCanvas.hidden=true;game3dContainer.hidden=false;
+ try {
+  game3d=createLabyrinthGame3D(game3dContainer);
+  game3d.setFlashlightEnabled(flashlightEnabled);
+  setNetworkStatus("Labyrinthe 3D actif — synchronisation des positions 3D à venir.");
+ } catch(error) {
+  console.error("Initialisation 3D impossible :",error);
+  game3dContainer.hidden=true;gameCanvas.hidden=false;
+  setNetworkStatus("Mode 3D indisponible — retour à la vue de secours.");
+  gameEscaped=false;gameLastFrame=0;gameFrame=window.requestAnimationFrame(gameLoop);
+ }
+ startMultiplayer(lobby).catch(error=>{console.error("Multijoueur :",error);setNetworkStatus("Connexion multijoueur impossible");});
 }
 function stopGameScreen(){
  stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
+ if(game3d){game3d.destroy();game3d=null;}
+ if(game3dContainer){game3dContainer.hidden=true;game3dContainer.replaceChildren();}
+ gameCanvas.hidden=false;
  gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
+flashlightToggle?.addEventListener("click",()=>{flashlightEnabled=!flashlightEnabled;game3d?.setFlashlightEnabled(flashlightEnabled);flashlightToggle.textContent=flashlightEnabled?"LAMPE : ACTIVÉE":"LAMPE : ÉTEINTE";flashlightToggle.setAttribute("aria-pressed",String(flashlightEnabled));});
+
 function setMovementKey(key,pressed){
  if(typeof key!=="string"||!key)return;
  const k=key.toLowerCase();
