@@ -1,5 +1,10 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInAnonymously
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyByVHFVzlgJqNOKin5MGuvxh0r_WjAQbWE",
@@ -13,3 +18,21 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+export const auth = getAuth(app);
+
+export const playerReady = new Promise((resolve, reject) => {
+  const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    unsubscribe();
+    if (user) {
+      resolve(user);
+      return;
+    }
+
+    try {
+      const credential = await signInAnonymously(auth);
+      resolve(credential.user);
+    } catch (error) {
+      reject(error);
+    }
+  }, reject);
+});
