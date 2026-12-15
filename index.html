@@ -15,7 +15,7 @@
         <span class="brand-mark" aria-hidden="true">◉</span>
         <span>CHUCHOTEMENTS <i>DANS LE NOIR</i></span>
       </a>
-      <span class="connection-status"><span class="status-dot"></span> EN ATTENTE</span>
+      <div class="topbar-actions"><button class="button button-secondary settings-trigger" id="open-settings" type="button">⚙ PARAMÈTRES</button><span class="connection-status"><span class="status-dot"></span> EN ATTENTE</span></div>
     </header>
 
     <section class="hero" id="hero-section">
@@ -126,6 +126,17 @@
       <button class="button button-primary" id="confirm-create" value="create" type="submit">Continuer</button>
       <p class="form-note" id="dialog-note">La création des salons sera activée après la configuration de Firestore.</p>
     </form>
+  </dialog>
+  <dialog id="settings-dialog" class="modal settings-dialog">
+    <div class="modal-card">
+      <button class="modal-close" id="close-settings" type="button" aria-label="Fermer">×</button>
+      <p class="eyebrow">COMPTE ET PRÉFÉRENCES</p>
+      <h2>Paramètres</h2>
+      <p class="settings-copy">Votre compte actuel est anonyme et associé à cet appareil/navigateur.</p>
+      <div class="reset-warning"><strong>Réinitialiser mon compte</strong><p>Votre identité anonyme actuelle sera supprimée et un nouveau compte sera créé automatiquement. Votre salon en cours sera quitté ou supprimé si vous en êtes l’hôte.</p><p class="settings-copy">Cette action est définitive.</p></div>
+      <button class="button button-danger" id="reset-account" type="button">Supprimer mon compte et en créer un nouveau</button>
+      <p class="form-note" id="settings-note" role="status"></p>
+    </div>
   </dialog>
   <script type="module" src="src/app.js"></script>
 </body>
