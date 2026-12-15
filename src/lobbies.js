@@ -1,15 +1,20 @@
 import {
   addDoc, collection, doc, getDoc, onSnapshot, query,
   runTransaction, serverTimestamp, where, limit, setDoc,
-  updateDoc, deleteField
+  Timestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { db, playerReady } from "./firebase.js";
 
 const lobbiesRef = collection(db, "lobbies");
+const SOLO_TIMEOUT_MS = 10 * 60 * 1000;
 
 function makePrivateCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function soloExpiry() {
+  return Timestamp.fromDate(new Date(Date.now() + SOLO_TIMEOUT_MS));
 }
 
 export async function createLobby({ playerName, isPrivate }) {
@@ -26,6 +31,7 @@ export async function createLobby({ playerName, isPrivate }) {
     playerCount: 1,
     maxPlayers: 8,
     playerUids: [user.uid],
+    expiresAt: soloExpiry(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   };
@@ -48,9 +54,11 @@ export async function createLobby({ playerName, isPrivate }) {
 export function subscribeToPublicLobbies(onChange, onError) {
   const publicQuery = query(lobbiesRef, where("visibility", "==", "public"), limit(50));
   return onSnapshot(publicQuery, (snapshot) => {
+    const now = Date.now();
     const lobbies = snapshot.docs
       .map((item) => ({ id: item.id, ...item.data() }))
-      .filter((lobby) => lobby.status === "waiting")
+      .filter((lobby) => lobby.status === "waiting"
+        && (!lobby.expiresAt || lobby.expiresAt.toMillis() > now))
       .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     onChange(lobbies);
   }, onError);
@@ -76,12 +84,16 @@ export async function joinLobby(lobbyId) {
     const playerUids = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
     if (playerUids.includes(user.uid)) return;
     if (lobby.status !== "waiting") throw new Error("Cette partie a déjà commencé.");
+    if (lobby.expiresAt && lobby.expiresAt.toMillis() <= Date.now()) {
+      throw new Error("Ce salon a expiré car son hôte était seul depuis 10 minutes.");
+    }
     if (playerUids.length >= 8) throw new Error("Ce salon est complet.");
 
     const nextPlayers = [...playerUids, user.uid];
     transaction.update(lobbyRef, {
       playerUids: nextPlayers,
       playerCount: nextPlayers.length,
+      expiresAt: deleteField(),
       updatedAt: serverTimestamp()
     });
     transaction.set(lockRef, {
@@ -122,17 +134,84 @@ export async function leaveLobby(lobbyId) {
       });
     } else {
       const remaining = (lobby.playerUids || []).filter((uid) => uid !== user.uid);
-      transaction.update(lobbyRef, {
+      const changes = {
         playerUids: remaining,
         playerCount: remaining.length,
         updatedAt: serverTimestamp()
-      });
+      };
+      if (remaining.length === 1 && lobby.status === "waiting") {
+        changes.expiresAt = soloExpiry();
+      } else {
+        changes.expiresAt = deleteField();
+      }
+      transaction.update(lobbyRef, changes);
     }
     transaction.delete(lockRef);
   });
 }
 
-export async function getCurrentPlayerId() {
+export async function deleteHostedLobby(lobbyId) {
   const user = await playerReady;
-  return user.uid;
+  const lobbyRef = doc(db, "lobbies", lobbyId);
+  const lockRef = doc(db, "playerRooms", user.uid);
+
+  await runTransaction(db, async (transaction) => {
+    const [lobbySnapshot, lockSnapshot] = await Promise.all([
+      transaction.get(lobbyRef),
+      transaction.get(lockRef)
+    ]);
+    if (!lobbySnapshot.exists()) {
+      if (lockSnapshot.exists() && lockSnapshot.data().lobbyId === lobbyId) transaction.delete(lockRef);
+      return;
+    }
+    if (lobbySnapshot.data().hostUid !== user.uid) {
+      throw new Error("Seul l'hôte peut supprimer ce salon.");
+    }
+    if (lockSnapshot.exists() && lockSnapshot.data().lobbyId === lobbyId) {
+      transaction.delete(lockRef);
+    }
+    transaction.delete(lobbyRef);
+  });
+}
+
+export async function expireSoloLobby(lobbyId, expectedExpiryMillis) {
+  const user = await playerReady;
+  const lobbyRef = doc(db, "lobbies", lobbyId);
+  const lockRef = doc(db, "playerRooms", user.uid);
+
+  await runTransaction(db, async (transaction) => {
+    const [lobbySnapshot, lockSnapshot] = await Promise.all([
+      transaction.get(lobbyRef),
+      transaction.get(lockRef)
+    ]);
+    if (!lobbySnapshot.exists()) return;
+    const lobby = lobbySnapshot.data();
+    if (lobby.hostUid !== user.uid || lobby.status !== "waiting") return;
+    if ((lobby.playerUids || []).length !== 1 || lobby.playerUids[0] !== user.uid) return;
+    if (!lobby.expiresAt || lobby.expiresAt.toMillis() !== expectedExpiryMillis) return;
+    if (lobby.expiresAt.toMillis() > Date.now()) return;
+
+    if (lockSnapshot.exists() && lockSnapshot.data().lobbyId === lobbyId) {
+      transaction.delete(lockRef);
+    }
+    transaction.delete(lobbyRef);
+  });
+}
+
+export async function clearStalePlayerRoom() {
+  const user = await playerReady;
+  const lockRef = doc(db, "playerRooms", user.uid);
+  const lockSnapshot = await getDoc(lockRef);
+  if (!lockSnapshot.exists()) return;
+
+  const lobbyId = lockSnapshot.data().lobbyId;
+  const lobbySnapshot = await getDoc(doc(db, "lobbies", lobbyId));
+  if (!lobbySnapshot.exists() || lobbySnapshot.data().status === "closed") {
+    await runTransaction(db, async (transaction) => {
+      const latestLock = await transaction.get(lockRef);
+      if (latestLock.exists() && latestLock.data().lobbyId === lobbyId) {
+        transaction.delete(lockRef);
+      }
+    });
+  }
 }
