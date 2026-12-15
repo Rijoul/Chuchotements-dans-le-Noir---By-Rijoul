@@ -41,6 +41,7 @@ let soloExpiryTimer = null;
 let gameFrame = null;
 let gameLastFrame = 0;
 let activeGameLobbyId = null;
+let gameEscaped = false;
 const movementKeys = { up: false, down: false, left: false, right: false };
 const gamePlayer = { x: 64, y: 64, radius: 10, speed: 185 };
 const gameWalls = [
@@ -49,7 +50,7 @@ const gameWalls = [
   [450, 0, 18, 120], [450, 175, 18, 190], [450, 445, 18, 67],
   [600, 85, 18, 180], [600, 325, 18, 187],
   [0, 170, 95, 16], [205, 170, 95, 16], [355, 170, 95, 16], [505, 170, 95, 16], [655, 170, 145, 16],
-  [75, 340, 93, 16], [225, 340, 93, 16], [375, 340, 93, 16], [525, 340, 93, 16], [675, 340, 125, 16]
+  [75, 340, 93, 16], [225, 340, 93, 16], [375, 340, 93, 16], [525, 340, 93, 16], [675, 340, 45, 16]
 ];
 
 
@@ -82,13 +83,31 @@ function drawGameScene() {
     ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w - 4, y + 4); ctx.stroke();
   }
 
-  // Sortie encore fermée : repère visuel de l'objectif.
-  ctx.strokeStyle = "#aebbb1";
+  // Sortie : l'ouverture dans le mur mène à cette porte.
+  ctx.fillStyle = gameEscaped ? "#dcefe1" : "#18221b";
+  ctx.fillRect(744, 452, 34, 48);
+  ctx.strokeStyle = gameEscaped ? "#f2fff4" : "#c5d3c8";
   ctx.lineWidth = 2;
   ctx.strokeRect(744, 452, 34, 48);
-  ctx.fillStyle = "#aebbb1";
+  ctx.beginPath();
+  ctx.moveTo(750, 458);
+  ctx.lineTo(750, 494);
+  ctx.stroke();
+  ctx.fillStyle = "#dce9df";
   ctx.font = "10px monospace";
-  ctx.fillText("SORTIE", 738, 443);
+  ctx.fillText(gameEscaped ? "SORTIE !" : "SORTIE", 738, 443);
+  if (gameEscaped) {
+    ctx.fillStyle = "rgba(0,0,0,0.78)";
+    ctx.fillRect(0, 0, width, height);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f0f5f0";
+    ctx.font = "bold 30px monospace";
+    ctx.fillText("VOUS ÊTES SORTI", width / 2, height / 2 - 8);
+    ctx.font = "13px monospace";
+    ctx.fillStyle = "#b9c8bd";
+    ctx.fillText("Vous avez trouvé la sortie.", width / 2, height / 2 + 22);
+    ctx.textAlign = "left";
+  }
 
   // Joueur local.
   const glow = ctx.createRadialGradient(gamePlayer.x, gamePlayer.y, 2, gamePlayer.x, gamePlayer.y, 35);
@@ -124,8 +143,20 @@ function gameLoop(timestamp) {
   const length = Math.hypot(dx, dy) || 1;
   dx = dx / length * gamePlayer.speed * delta;
   dy = dy / length * gamePlayer.speed * delta;
-  if (!collidesWithWall(gamePlayer.x + dx, gamePlayer.y)) gamePlayer.x += dx;
-  if (!collidesWithWall(gamePlayer.x, gamePlayer.y + dy)) gamePlayer.y += dy;
+  if (!gameEscaped) {
+    if (!collidesWithWall(gamePlayer.x + dx, gamePlayer.y)) gamePlayer.x += dx;
+    if (!collidesWithWall(gamePlayer.x, gamePlayer.y + dy)) gamePlayer.y += dy;
+
+    // Détection de l'entrée dans la zone de sortie.
+    const doorCenterX = 761;
+    const doorCenterY = 476;
+    if (Math.hypot(gamePlayer.x - doorCenterX, gamePlayer.y - doorCenterY) < 27) {
+      gameEscaped = true;
+      for (const key of Object.keys(movementKeys)) movementKeys[key] = false;
+      const hint = document.querySelector("#game-hint");
+      if (hint) hint.textContent = "Vous avez trouvé la sortie ! Vous avez gagné.";
+    }
+  }
   drawGameScene();
   gameFrame = window.requestAnimationFrame(gameLoop);
 }
@@ -138,6 +169,11 @@ function showGameScreen(lobby) {
   gameScreen.hidden = false;
   gamePlayerCount.textContent = `Joueurs dans le salon : ${lobby.playerCount || lobby.playerUids?.length || 1}/8`;
   if (gameFrame === null) {
+    gameEscaped = false;
+    gamePlayer.x = 64;
+    gamePlayer.y = 64;
+    const hint = document.querySelector("#game-hint");
+    if (hint) hint.textContent = "Déplacement : ZQSD ou flèches directionnelles. Trouvez la sortie.";
     gameLastFrame = 0;
     gameFrame = window.requestAnimationFrame(gameLoop);
   } else {
@@ -151,6 +187,7 @@ function stopGameScreen() {
   gameFrame = null;
   gameLastFrame = 0;
   activeGameLobbyId = null;
+  gameEscaped = false;
   for (const key of Object.keys(movementKeys)) movementKeys[key] = false;
   heroSection.hidden = false;
 }
