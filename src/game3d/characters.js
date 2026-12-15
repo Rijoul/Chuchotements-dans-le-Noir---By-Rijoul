@@ -63,3 +63,47 @@ export function createRemoteHuman(scene, uid) {
     }
   };
 }
+
+
+// Créature contrôlée par un joueur : silhouette massive, membres longs et yeux rouges.
+export function createRemoteCreature(scene, uid) {
+  const group = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x111512, roughness: 0.98 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0x343b35, roughness: 1 });
+  const eyes = new THREE.MeshStandardMaterial({ color: 0xc13b2c, emissive: 0x85190d, emissiveIntensity: 2.2 });
+  const parts = [];
+  function add(geometry, material, x, y, z) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    parts.push(mesh);
+    return mesh;
+  }
+  add(new THREE.CapsuleGeometry(0.34, 0.78, 5, 9), dark, 0, 1.05, 0);
+  add(new THREE.SphereGeometry(0.27, 14, 12), skin, 0, 1.72, -0.035);
+  const hornL=add(new THREE.ConeGeometry(0.085,0.38,8),dark,-0.17,2.02,-0.02);hornL.rotation.z=0.22;
+  const hornR=add(new THREE.ConeGeometry(0.085,0.38,8),dark,0.17,2.02,-0.02);hornR.rotation.z=-0.22;
+  add(new THREE.SphereGeometry(0.047,10,8),eyes,-0.105,1.74,-0.275);
+  add(new THREE.SphereGeometry(0.047,10,8),eyes,0.105,1.74,-0.275);
+  const armL=add(new THREE.CapsuleGeometry(0.09,0.72,4,7),dark,-0.42,1.08,0);armL.rotation.z=-0.2;
+  const armR=add(new THREE.CapsuleGeometry(0.09,0.72,4,7),dark,0.42,1.08,0);armR.rotation.z=0.2;
+  add(new THREE.CapsuleGeometry(0.12,0.62,4,7),skin,-0.16,0.42,0);
+  add(new THREE.CapsuleGeometry(0.12,0.62,4,7),skin,0.16,0.42,0);
+  scene.add(group);
+  return {
+    role: "creature",
+    group,
+    update(state) {
+      group.position.set(Number(state.x) || 0, 0, Number(state.z) || 0);
+      group.rotation.y = Number(state.yaw) || 0;
+      group.visible = true;
+    },
+    dispose() {
+      scene.remove(group);
+      for (const part of parts) part.geometry.dispose();
+      dark.dispose(); skin.dispose(); eyes.dispose();
+    }
+  };
+}
