@@ -1,7 +1,7 @@
 import {
   createLobby, joinLobby, subscribeToPublicLobbies,
   subscribeToLobby, leaveLobby, deleteHostedLobby,
-  expireSoloLobby, clearStalePlayerRoom, getCurrentPlayerId
+  expireSoloLobby, clearStalePlayerRoom, getCurrentPlayerId, startLobbyGame
 } from "./lobbies.js";
 import { playerReady } from "./firebase.js";
 
@@ -24,7 +24,8 @@ const roomCount = document.querySelector("#room-count");
 const roomCodeWrap = document.querySelector("#room-code-wrap");
 const roomCode = document.querySelector("#room-code");
 const leaveRoomButton = document.querySelector("#leave-room");
-const deleteRoomButton = document.querySelector("#delete-room");\nconst startGameButton = document.querySelector("#start-game");
+const deleteRoomButton = document.querySelector("#delete-room");
+const startGameButton = document.querySelector("#start-game");
 
 let unsubscribeLobbies = null;
 let unsubscribeRoom = null;
