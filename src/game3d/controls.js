@@ -104,7 +104,8 @@ export function createFirstPersonControls(camera, domElement, world) {
     return true;
   }
 
-  function getPlayerState() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch }; }
+  function getPlayerState() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch, hidden }; }
+  function setPosition(p){camera.position.set(p.x,p.y,p.z);yaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;pitch=0;}
   function setHidden(enabled) {
     hidden=Boolean(enabled);
     camera.position.y=hidden?0.72:(creatureMode?1.92:GAME3D_CONFIG.player.eyeHeight);
@@ -132,5 +133,5 @@ export function createFirstPersonControls(camera, domElement, world) {
     for(const h of touchHandlers){h.button.removeEventListener("pointerdown",h.down);h.button.removeEventListener("pointerup",h.up);h.button.removeEventListener("pointercancel",h.up);h.button.removeEventListener("lostpointercapture",h.up);}
   }
 
-  return { update, dispose, getPlayerState, setCreatureMode, setHidden, get locked() { return locked; } };
+  return { update, dispose, getPlayerState, setPosition, setCreatureMode, setHidden, get locked() { return locked; } };
 }
