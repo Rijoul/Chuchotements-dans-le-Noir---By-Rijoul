@@ -62,7 +62,16 @@ export function createLabyrinthGame3D(container) {
   }
 
   let creatureMode=false;
+  let hiddenInLocker=false;
   let flashlightUserEnabled=true;
+  function interact(){
+    const result=world.interact(controls.getPlayerState());
+    if(result.ok && result.type==="hideout"){
+      hiddenInLocker=result.hidden;
+      controls.setHidden(hiddenInLocker);
+    }
+    return result;
+  }
   function setCreatureMode(enabled){
     creatureMode=Boolean(enabled);
     controls.setCreatureMode(creatureMode);
@@ -110,6 +119,7 @@ export function createLabyrinthGame3D(container) {
     controls,
     getPlayerState: controls.getPlayerState,
     updateRemotePlayers,
+    interact,
     setCreatureMode,
     setFlashlightEnabled,
     setMovementListener(callback){movementListener=typeof callback==="function"?callback:()=>{};},
