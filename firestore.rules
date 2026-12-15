@@ -3,9 +3,29 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // =========================================================
+    // OUTILS
+    // =========================================================
+
     function signedIn() {
       return request.auth != null;
     }
+
+    function isHost() {
+      return signedIn() && resource.data.hostUid == request.auth.uid;
+    }
+
+    function sameLobbyIdentity() {
+      return request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.hostName == resource.data.hostName
+        && request.resource.data.visibility == resource.data.visibility
+        && request.resource.data.maxPlayers == resource.data.maxPlayers
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // =========================================================
+    // SALONS : CREATION
+    // =========================================================
 
     function validLobbyCreate() {
       return signedIn()
@@ -17,6 +37,7 @@ service cloud.firestore {
           'playerCount',
           'maxPlayers',
           'playerUids',
+          'expiresAt',
           'createdAt',
           'updatedAt'
         ])
@@ -31,17 +52,20 @@ service cloud.firestore {
         && request.resource.data.playerUids is list
         && request.resource.data.playerUids.size() == 1
         && request.resource.data.playerUids[0] == request.auth.uid
+        && request.resource.data.expiresAt is timestamp
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
     }
 
-    function isHost() {
-      return signedIn() && resource.data.hostUid == request.auth.uid;
-    }
+    // =========================================================
+    // SALONS : REJOINDRE
+    // =========================================================
 
     function validJoin() {
       return signedIn()
         && resource.data.status == 'waiting'
+        && (!('expiresAt' in resource.data)
+          || resource.data.expiresAt > request.time)
         && resource.data.playerUids is list
         && request.resource.data.playerUids is list
         && !(request.auth.uid in resource.data.playerUids)
@@ -50,57 +74,141 @@ service cloud.firestore {
         && request.resource.data.playerUids.size() <= 8
         && request.resource.data.playerUids.hasAll(resource.data.playerUids)
         && request.resource.data.playerCount == request.resource.data.playerUids.size()
-        && request.resource.data.maxPlayers == resource.data.maxPlayers
-        && request.resource.data.hostUid == resource.data.hostUid
-        && request.resource.data.hostName == resource.data.hostName
-        && request.resource.data.visibility == resource.data.visibility
+        && sameLobbyIdentity()
         && request.resource.data.status == resource.data.status
-        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && !('expiresAt' in request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['playerUids', 'playerCount', 'expiresAt', 'updatedAt']);
+    }
+
+    // =========================================================
+    // SALONS : UN JOUEUR QUITTE
+    // =========================================================
+
+    function validGuestLeave() {
+      return signedIn()
+        && request.auth.uid != resource.data.hostUid
+        && request.auth.uid in resource.data.playerUids
+        && request.resource.data.playerUids is list
+        && !(request.auth.uid in request.resource.data.playerUids)
+        && resource.data.playerUids.hasAll(request.resource.data.playerUids)
+        && request.resource.data.playerUids.size() == resource.data.playerUids.size() - 1
+        && request.resource.data.playerCount == request.resource.data.playerUids.size()
+        && sameLobbyIdentity()
+        && request.resource.data.status == resource.data.status
         && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['playerUids', 'playerCount', 'updatedAt']);
+          .hasOnly(['playerUids', 'playerCount', 'expiresAt', 'updatedAt'])
+        && (
+          (request.resource.data.status == 'waiting'
+            && request.resource.data.playerUids.size() == 1
+            && request.resource.data.expiresAt is timestamp)
+          ||
+          !('expiresAt' in request.resource.data)
+        );
     }
+
+    // =========================================================
+    // SALONS : L'HOTE DEMARRE OU FERME
+    // =========================================================
 
     function validHostStatusUpdate() {
       return isHost()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status', 'updatedAt', 'creatureUid'])
-        && request.resource.data.status in ['waiting', 'in_progress', 'finished', 'closed']
-        && (request.resource.data.status != 'in_progress'
-          || (request.resource.data.creatureUid is string
-            && request.resource.data.creatureUid in resource.data.playerUids))
+        && request.resource.data.status in ['in_progress', 'closed', 'finished']
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.hostUid == resource.data.hostUid
+        && sameLobbyIdentity()
         && request.resource.data.playerUids == resource.data.playerUids
         && request.resource.data.playerCount == resource.data.playerCount
-        && request.resource.data.maxPlayers == resource.data.maxPlayers
-        && request.resource.data.visibility == resource.data.visibility
-        && request.resource.data.hostName == resource.data.hostName
-        && request.resource.data.createdAt == resource.data.createdAt
-        && (request.resource.data.status == 'in_progress'
-          ? request.resource.data.creatureUid is string
-          : (!('creatureUid' in request.resource.data)
-            || request.resource.data.creatureUid == resource.data.get('creatureUid', null)));
+        && (
+          (
+            request.resource.data.status == 'in_progress'
+            && resource.data.status == 'waiting'
+            && request.resource.data.playerUids.size() >= 3
+            && request.resource.data.playerUids.size() <= 8
+            && request.resource.data.creatureUid is string
+            && request.resource.data.creatureUid in resource.data.playerUids
+          )
+          ||
+          (
+            request.resource.data.status in ['closed', 'finished']
+            && resource.data.status in ['waiting', 'in_progress']
+            && request.resource.data.get('creatureUid', null)
+              == resource.data.get('creatureUid', null)
+          )
+        );
     }
 
     match /lobbies/{lobbyId} {
-      // Un salon public peut être listé. Un salon privé ne peut être
-      // récupéré qu'en connaissant son identifiant-code très difficile à deviner.
+      // Un salon privé est accessible uniquement si son code est connu.
       allow get: if signedIn()
-        && (resource.data.visibility == 'public'
-          || resource.data.visibility == 'private');
+        && resource.data.visibility in ['public', 'private'];
 
       allow list: if signedIn()
         && resource.data.visibility == 'public';
 
       allow create: if validLobbyCreate();
 
-      allow update: if validJoin() || validHostStatusUpdate();
+      allow update: if validJoin()
+        || validGuestLeave()
+        || validHostStatusUpdate();
 
       allow delete: if isHost()
         && resource.data.status == 'waiting';
     }
 
+    // =========================================================
+    // VERROUS : UN SEUL SALON PAR JOUEUR
+    // =========================================================
+
+    match /playerRooms/{uid} {
+      // Chaque joueur ne peut consulter que son propre verrou.
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+
+      // Le verrou ne peut être créé que si le joueur figure dans
+      // le salon correspondant après la transaction Firestore.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lobbyId', 'createdAt'])
+        && request.resource.data.lobbyId is string
+        && request.resource.data.createdAt == request.time
+        && existsAfter(
+          /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
+        )
+        && getAfter(
+          /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
+        ).data.playerUids is list
+        && uid in getAfter(
+          /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
+        ).data.playerUids;
+
+      // Le joueur peut libérer son verrou uniquement si, après
+      // la transaction, il a quitté le salon, ou si le salon est fermé/supprimé.
+      allow delete: if signedIn()
+        && request.auth.uid == uid
+        && (
+          !existsAfter(
+            /databases/$(database)/documents/lobbies/$(resource.data.lobbyId)
+          )
+          ||
+          !(
+            uid in getAfter(
+              /databases/$(database)/documents/lobbies/$(resource.data.lobbyId)
+            ).data.playerUids
+          )
+          ||
+          getAfter(
+            /databases/$(database)/documents/lobbies/$(resource.data.lobbyId)
+          ).data.status == 'closed'
+        );
+
+      allow update: if false;
+    }
+
+    // Tout autre document est interdit par défaut.
     match /{document=**} {
       allow read, write: if false;
     }
