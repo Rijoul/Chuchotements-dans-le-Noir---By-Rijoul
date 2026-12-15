@@ -183,3 +183,8 @@ footer { color: #666; display: flex; justify-content: space-between; padding: 0 
 .settings-dialog .modal-card{gap:16px}
 #reset-account:disabled{opacity:.5;cursor:wait}
 @media(max-width:600px){.topbar-actions{gap:8px}.settings-trigger{padding:9px;font-size:9px}.connection-status{font-size:8px}}
+
+.game-audio-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.game-audio-controls label{font:9px "DM Mono",monospace;color:#929b94;letter-spacing:.1em}
+#footstep-volume{width:90px;accent-color:#cbd8cf}
+@media(max-width:700px){.game-audio-controls{width:100%}#footstep-volume{flex:1}}
