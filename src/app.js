@@ -24,7 +24,7 @@ const roomCount = document.querySelector("#room-count");
 const roomCodeWrap = document.querySelector("#room-code-wrap");
 const roomCode = document.querySelector("#room-code");
 const leaveRoomButton = document.querySelector("#leave-room");
-const deleteRoomButton = document.querySelector("#delete-room");
+const deleteRoomButton = document.querySelector("#delete-room");\nconst startGameButton = document.querySelector("#start-game");
 
 let unsubscribeLobbies = null;
 let unsubscribeRoom = null;
@@ -95,12 +95,19 @@ async function showRoom(lobbyId, privateCode = null) {
     roomStatus.textContent = lobby.status === "waiting" ? "EN ATTENTE" :
       lobby.status === "in_progress" ? "EN PARTIE" : "FERMÉ";
     roomDescription.textContent = lobby.status === "waiting"
-      ? "Votre lobby est ouvert. Invitez vos amis et attendez les autres joueurs."
+      ? (isHost
+        ? "Vous pouvez démarrer dès que 3 joueurs sont présents. Vous n'avez pas besoin d'attendre 8 joueurs."
+        : "En attente du démarrage par l'hôte…")
       : lobby.status === "in_progress"
-        ? "La partie est en cours."
+        ? "La partie a été démarrée par l'hôte."
         : "Ce lobby a été fermé par son hôte.";
 
     deleteRoomButton.hidden = !isHost;
+    startGameButton.hidden = !(isHost && lobby.status === "waiting");
+    startGameButton.disabled = (lobby.playerCount || 1) < 3;
+    startGameButton.textContent = (lobby.playerCount || 1) < 3
+      ? `Démarrer la partie (3 joueurs minimum)`
+      : "Démarrer la partie";
     leaveRoomButton.hidden = isHost;
     if (lobby.status === "closed") {
       leaveRoomButton.hidden = false;
@@ -244,6 +251,18 @@ leaveRoomButton.addEventListener("click", async () => {
   } finally {
     leavingRoom = false;
     leaveRoomButton.disabled = false;
+  }
+});
+
+startGameButton.addEventListener("click", async () => {
+  if (!activeLobbyId || startGameButton.disabled) return;
+  startGameButton.disabled = true;
+  try {
+    await startLobbyGame(activeLobbyId);
+  } catch (error) {
+    window.alert(error.message || "Impossible de démarrer la partie.");
+  } finally {
+    startGameButton.disabled = false;
   }
 });
 
