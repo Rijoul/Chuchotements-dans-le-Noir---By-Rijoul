@@ -43,7 +43,10 @@
         <div><span>JOUEURS</span><strong id="room-count">1/8</strong></div>
         <div id="room-code-wrap" hidden><span>CODE PRIVÉ</span><strong id="room-code"></strong></div>
       </div>
-      <button class="button button-secondary" id="leave-room" type="button">Quitter le lobby</button>
+      <div class="room-actions">
+        <button class="button button-secondary" id="leave-room" type="button">Quitter le lobby</button>
+        <button class="button button-danger" id="delete-room" type="button" hidden>Supprimer le salon</button>
+      </div>
     </section>
 
     <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
