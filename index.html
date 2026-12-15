@@ -82,19 +82,20 @@
       <div class="game-board-wrap">
         <canvas id="game-canvas" width="800" height="512" aria-label="Ancienne vue de secours du jeu."></canvas>
         <div id="game3d-container" aria-label="Labyrinthe souterrain en 3D" hidden></div>
+        <div class="touch-look-area" id="touch-look-area" aria-label="Glisser pour regarder autour"></div>
+        <div class="touch-controls" aria-label="Commandes tactiles">
+          <button type="button" data-dir="up" aria-label="Avancer">▲</button>
+          <div>
+            <button type="button" data-dir="left" aria-label="Tourner à gauche">◀</button>
+            <button type="button" data-dir="down" aria-label="Reculer">▼</button>
+            <button type="button" data-dir="right" aria-label="Tourner à droite">▶</button>
+          </div>
+        </div>
       </div>
       <div class="game-footer">
         <p id="game-hint">ZQSD/WASD : avancer · Souris ou flèches : regarder.</p>
         <div class="game-audio-controls"><button class="button button-secondary" id="flashlight-toggle" type="button" aria-pressed="true">LAMPE : ACTIVÉE</button><button class="button button-secondary" id="footstep-sound" type="button" aria-pressed="true">SON : ACTIVÉ</button><label for="footstep-volume">VOLUME</label><input id="footstep-volume" type="range" min="0" max="100" value="55"></div>
         <button class="button button-danger" id="exit-game" type="button">Quitter la partie</button>
-      </div>
-      <div class="touch-controls" aria-label="Commandes tactiles">
-        <button type="button" data-dir="up" aria-label="Haut">▲</button>
-        <div>
-          <button type="button" data-dir="left" aria-label="Gauche">◀</button>
-          <button type="button" data-dir="down" aria-label="Bas">▼</button>
-          <button type="button" data-dir="right" aria-label="Droite">▶</button>
-        </div>
       </div>
       <p class="prototype-note" id="game-network-status">Connexion multijoueur en préparation…</p>
     </section>
