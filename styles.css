@@ -338,3 +338,9 @@ footer{border-top:1px solid #273129;padding-top:20px;margin-top:30px}
 #game3d-container canvas.game3d-canvas{display:block;width:100%;height:100%;outline:none}
 #game3d-container:focus-within{outline:1px solid #718575}
 @media(max-width:600px){#game3d-container{height:62vh;min-height:320px}}
+
+.creature-selection{display:grid;gap:8px;max-width:380px;margin:18px 0;padding:15px;border:1px solid #405044;background:#0b100d}
+.creature-selection[hidden]{display:none}
+.creature-selection label{font:10px "DM Mono",monospace;letter-spacing:.14em;color:#c5d5c9;text-transform:uppercase}
+.creature-selection select{padding:11px;background:#080c09;color:#e8eee9;border:1px solid #48564b}
+.creature-selection small{font-size:11px;color:#929c94;line-height:1.5}
