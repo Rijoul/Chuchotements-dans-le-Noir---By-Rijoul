@@ -42,6 +42,9 @@ const roomCode = document.querySelector("#room-code");
 const leaveRoomButton = document.querySelector("#leave-room");
 const deleteRoomButton = document.querySelector("#delete-room");
 const startGameButton = document.querySelector("#start-game");
+const creatureSelection = document.querySelector("#creature-selection");
+const creaturePlayerSelect = document.querySelector("#creature-player-select");
+let creatureUid = null;
 const lobbyPlayerSlots = document.querySelector("#lobby-player-slots");
 const lobbySceneName = document.querySelector("#lobby-scene-name");
 const lobbySceneCode = document.querySelector("#lobby-scene-code");
@@ -119,13 +122,17 @@ function attachRtcData(peerUid,channel,hostSide){
    }
    sendSnapshot();
   }else if(!hostSide&&packet.type==="player-snapshot"){
+   if(typeof packet.creatureUid==="string"){
+    creatureUid=packet.creatureUid;
+    game3d?.setCreatureMode(realtimeUid===creatureUid);
+   }
    const seen=new Set();
    for(const p of packet.players||[]){
     if(!p||p.uid===realtimeUid)continue;
     if(game3d){
      const x=Number(p.x),y=Number(p.y),z=Number(p.z),yaw=Number(p.yaw),pitch=Number(p.pitch);
      if(![x,y,z,yaw,pitch].every(Number.isFinite))continue;
-     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,z,yaw,pitch,lastSeen:Date.now()});
+     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,z,yaw,pitch,role:p.role==="creature"?"creature":"human",lastSeen:Date.now()});
     }else{
      const x=Number(p.x),y=Number(p.y),angle=Number(p.angle);
      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle))continue;
@@ -152,8 +159,8 @@ function sendSnapshot(){
  const now=Date.now();
  for(const [uid,p] of remotePlayers){if(now-p.lastSeen>6000){remotePlayers.delete(uid);peerConnections.get(uid)?.close();peerConnections.delete(uid);dataChannels.delete(uid);}}
  const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle};
- const players=[{uid:realtimeUid,...local},...[...remotePlayers].map(([uid,p])=>({uid,...p}))];
- const packet=JSON.stringify({type:"player-snapshot",players});
+ const players=[{uid:realtimeUid,...local,role:realtimeUid===creatureUid?"creature":"human"},...[...remotePlayers].map(([uid,p])=>({uid,...p,role:uid===creatureUid?"creature":"human"}))];
+ const packet=JSON.stringify({type:"player-snapshot",creatureUid,players});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
 async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
@@ -286,6 +293,7 @@ async function showGameScreen(lobby){
  try {
   game3d=createLabyrinthGame3D(game3dContainer);
   game3d.setFlashlightEnabled(flashlightEnabled);
+  game3d.setCreatureMode(creatureUid===realtimeUid);
   setNetworkStatus("Labyrinthe 3D actif — synchronisation des positions 3D à venir.");
  } catch(error) {
   console.error("Initialisation 3D impossible :",error);
@@ -382,6 +390,20 @@ async function showRoom(lobbyId, privateCode = null) {
     }
 
     const isHost = lobby.hostUid === currentUid;
+    if(creatureSelection){
+      creatureSelection.hidden=!(isHost && lobby.status==="waiting");
+      if(isHost && lobby.status==="waiting"){
+        const previous=creaturePlayerSelect.value;
+        creaturePlayerSelect.replaceChildren();
+        for(const [index,uid] of (lobby.playerUids||[]).entries()){
+          const option=document.createElement("option");option.value=uid;
+          option.textContent=uid===lobby.hostUid?(lobby.hostName||"Hôte"):"Joueur "+(index+1);
+          creaturePlayerSelect.append(option);
+        }
+        if((lobby.playerUids||[]).includes(previous))creaturePlayerSelect.value=previous;
+        else creaturePlayerSelect.value=lobby.hostUid;
+      }
+    }
     if (lobby.status === "in_progress") {
       showGameScreen(lobby);
       return;
@@ -584,7 +606,9 @@ startGameButton.addEventListener("click", async () => {
   if (!activeLobbyId || startGameButton.disabled) return;
   startGameButton.disabled = true;
   try {
+    creatureUid=creaturePlayerSelect?.value||null;
     await startLobbyGame(activeLobbyId);
+    game3d?.setCreatureMode(creatureUid===realtimeUid);
   } catch (error) {
     window.alert(error.message || "Impossible de démarrer la partie.");
   } finally {
