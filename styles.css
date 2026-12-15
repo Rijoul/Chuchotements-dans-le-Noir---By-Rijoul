@@ -73,3 +73,25 @@ footer { color: #666; display: flex; justify-content: space-between; padding: 0 
   .section-heading { align-items: flex-start; flex-direction: column; }
   footer { gap: 18px; flex-direction: column; }
 }
+
+/* Cartes des salons */
+.lobby-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 17px;
+  border: 1px solid #303530;
+  background: #141714;
+  margin-top: 10px;
+}
+.lobby-info { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.lobby-info strong { font-size: 13px; overflow-wrap: anywhere; }
+.lobby-info small, .lobby-count { color: #929a94; font-family: "DM Mono", monospace; font-size: 10px; }
+.lobby-count { white-space: nowrap; }
+.lobby-card .button { padding: 10px 14px; white-space: nowrap; }
+.button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+@media (max-width: 480px) {
+  .lobby-card { gap: 9px; padding: 12px; flex-wrap: wrap; }
+  .lobby-info { flex-basis: 55%; }
+  .lobby-card .button { margin-left: auto; }
+}
