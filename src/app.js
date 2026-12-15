@@ -136,7 +136,18 @@ function attachRtcData(peerUid,channel,hostSide){
     remotePlayers.set(peerUid,{x,y,angle,lastSeen:Date.now()});
    }
    sendSnapshot();
+  }else if(hostSide&&packet.type==="world-interaction"){
+   const s=packet.state||{};
+   if(typeof s.id==="string" && ["door","switch"].includes(s.type) && game3d){
+    const states=game3d.getWorldState();
+    const item=states.find(x=>x.id===s.id);
+    if(item && s.type==="door" && typeof s.opened==="boolean") item.opened=s.opened;
+    if(item && s.type==="switch" && typeof s.on==="boolean") item.on=s.on;
+    game3d.applyWorldState(states);
+    sendSnapshot();
+   }
   }else if(!hostSide&&packet.type==="player-snapshot"){
+   game3d?.applyWorldState?.(packet.worldState);
    if(typeof packet.creatureUid==="string"){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
@@ -175,7 +186,7 @@ function sendSnapshot(){
  for(const [uid,p] of remotePlayers){if(now-p.lastSeen>6000){remotePlayers.delete(uid);peerConnections.get(uid)?.close();peerConnections.delete(uid);dataChannels.delete(uid);}}
  const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle};
  const players=[{uid:realtimeUid,...local,role:realtimeUid===creatureUid?"creature":"human"},...[...remotePlayers].map(([uid,p])=>({uid,...p,role:uid===creatureUid?"creature":"human"}))];
- const packet=JSON.stringify({type:"player-snapshot",creatureUid,players});
+ const packet=JSON.stringify({type:"player-snapshot",creatureUid,players,worldState:game3d?.getWorldState?.()||[]});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
 async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
