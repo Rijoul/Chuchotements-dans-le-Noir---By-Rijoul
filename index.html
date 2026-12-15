@@ -29,7 +29,24 @@
       </div>
     </section>
 
-    <section class="lobby-panel" aria-labelledby="lobbies-title">
+    <section id="active-room" class="room-panel" hidden aria-labelledby="room-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">VOTRE PARTIE</p>
+          <h2 id="room-title">Lobby</h2>
+        </div>
+        <span class="capacity" id="room-status">EN ATTENTE</span>
+      </div>
+      <p class="room-description" id="room-description">En attente des autres joueurs…</p>
+      <div class="room-details">
+        <div><span>HÔTE</span><strong id="room-host">—</strong></div>
+        <div><span>JOUEURS</span><strong id="room-count">1/8</strong></div>
+        <div id="room-code-wrap" hidden><span>CODE PRIVÉ</span><strong id="room-code"></strong></div>
+      </div>
+      <button class="button button-secondary" id="leave-room" type="button">Quitter le lobby</button>
+    </section>
+
+    <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
       <div class="section-heading">
         <div>
           <p class="eyebrow">TROUVEZ VOTRE PARTIE</p>
