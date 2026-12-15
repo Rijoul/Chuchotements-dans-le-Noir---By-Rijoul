@@ -73,6 +73,9 @@ export function createLabyrinthGame3D(container) {
     return result;
   }
   function getWorldState(){return world.getInteractablesState();}
+  function setPlayerSpawn(p){if(p&&[p.x,p.y,p.z].every(Number.isFinite))controls.setPosition(p);}
+  function setHidden(v){hiddenInLocker=Boolean(v);controls.setHidden(hiddenInLocker);}
+  function getSpawnAssignments(ids,creature){return world.getSpawnAssignments(ids,creature);}
   function applyWorldState(states){world.applyInteractablesState(states);}
   function setCreatureMode(enabled){
     creatureMode=Boolean(enabled);
@@ -124,6 +127,9 @@ export function createLabyrinthGame3D(container) {
     interact,
     getWorldState,
     applyWorldState,
+    setPlayerSpawn,
+    setHidden,
+    getSpawnAssignments,
     setCreatureMode,
     setFlashlightEnabled,
     setMovementListener(callback){movementListener=typeof callback==="function"?callback:()=>{};},
