@@ -17,6 +17,8 @@ export function createFirstPersonControls(camera, domElement, world) {
   let locked = false;
   let disposed = false;
   let creatureMode = false;
+  const touchState={forward:false,backward:false,left:false,right:false};
+  let lookPointer=null,lastTouchX=0,lastTouchY=0;
 
   camera.position.copy(world.spawn);
   camera.rotation.order = "YXZ";
@@ -33,6 +35,24 @@ export function createFirstPersonControls(camera, domElement, world) {
     pitch -= event.movementY * GAME3D_CONFIG.player.mouseSensitivity;
     pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
   };
+  const lookArea=document.querySelector("#touch-look-area");
+  const onLookStart=(event)=>{if(event.pointerType==="mouse")return;lookPointer=event.pointerId;lastTouchX=event.clientX;lastTouchY=event.clientY;lookArea?.setPointerCapture?.(event.pointerId);event.preventDefault();};
+  const onLookMove=(event)=>{if(lookPointer!==event.pointerId)return;const dx=event.clientX-lastTouchX,dy=event.clientY-lastTouchY;lastTouchX=event.clientX;lastTouchY=event.clientY;yaw-=dx*0.006;pitch=THREE.MathUtils.clamp(pitch-dy*0.005,-1.3,1.3);event.preventDefault();};
+  const onLookEnd=(event)=>{if(lookPointer===event.pointerId)lookPointer=null;};
+  lookArea?.addEventListener("pointerdown",onLookStart);
+  lookArea?.addEventListener("pointermove",onLookMove);
+  lookArea?.addEventListener("pointerup",onLookEnd);
+  lookArea?.addEventListener("pointercancel",onLookEnd);
+  const touchButtons=[...document.querySelectorAll(".touch-controls [data-dir]")];
+  const touchHandlers=[];
+  for(const button of touchButtons){
+    const dir=button.dataset.dir;
+    const set=(pressed,event)=>{event?.preventDefault();if(dir==="up")touchState.forward=pressed;if(dir==="down")touchState.backward=pressed;if(dir==="left")touchState.left=pressed;if(dir==="right")touchState.right=pressed;};
+    const down=e=>set(true,e),up=e=>set(false,e);
+    button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",up);button.addEventListener("lostpointercapture",up);
+    button.addEventListener("contextmenu",e=>e.preventDefault());
+    touchHandlers.push({button,down,up});
+  }
   const onKeyDown = (event) => {
     if (KEY_MAP.has(event.code)) {
       keys.add(event.code);
@@ -60,11 +80,11 @@ export function createFirstPersonControls(camera, domElement, world) {
 
   function update(delta) {
     camera.rotation.set(pitch, yaw, 0, "YXZ");
-    const forwardInput = Number(keys.has("KeyW") || keys.has("KeyZ") || keys.has("ArrowUp")) -
-      Number(keys.has("KeyS") || keys.has("ArrowDown"));
+    const forwardInput = Number(keys.has("KeyW") || keys.has("KeyZ") || keys.has("ArrowUp") || touchState.forward) -
+      Number(keys.has("KeyS") || keys.has("ArrowDown") || touchState.backward);
     const sideInput = Number(keys.has("KeyD")) - Number(keys.has("KeyA") || keys.has("KeyQ"));
-    const turnRight = keys.has("ArrowRight");
-    const turnLeft = keys.has("ArrowLeft");
+    const turnRight = keys.has("ArrowRight") || touchState.right;
+    const turnLeft = keys.has("ArrowLeft") || touchState.left;
     if (turnRight || turnLeft) yaw += (Number(turnRight) - Number(turnLeft)) * delta * 1.8;
     if (!forwardInput && !sideInput) return false;
 
@@ -99,6 +119,11 @@ export function createFirstPersonControls(camera, domElement, world) {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);
+    lookArea?.removeEventListener("pointerdown",onLookStart);
+    lookArea?.removeEventListener("pointermove",onLookMove);
+    lookArea?.removeEventListener("pointerup",onLookEnd);
+    lookArea?.removeEventListener("pointercancel",onLookEnd);
+    for(const h of touchHandlers){h.button.removeEventListener("pointerdown",h.down);h.button.removeEventListener("pointerup",h.up);h.button.removeEventListener("pointercancel",h.up);h.button.removeEventListener("lostpointercapture",h.up);}
   }
 
   return { update, dispose, getPlayerState, setCreatureMode, get locked() { return locked; } };
