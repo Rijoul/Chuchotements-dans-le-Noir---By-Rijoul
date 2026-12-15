@@ -19,13 +19,15 @@ export function createLabyrinthGame3D(container) {
   );
 
   const camera = new THREE.PerspectiveCamera(76, 1, 0.08, 180);
+  const mobileDevice = window.matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    powerPreference: "high-performance"
+    antialias: !mobileDevice,
+    powerPreference: "high-performance",
+    alpha: false
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileDevice ? 1.2 : 1.7));
+  renderer.shadowMap.enabled = !mobileDevice;
+  renderer.shadowMap.type = mobileDevice ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.85;
@@ -86,6 +88,7 @@ export function createLabyrinthGame3D(container) {
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
+  window.addEventListener("orientationchange", resize);
   resize();
 
   function frame(time) {
@@ -115,6 +118,7 @@ export function createLabyrinthGame3D(container) {
       running = false;
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
+      window.removeEventListener("orientationchange", resize);
       controls.dispose();
       for (const character of remoteCharacters.values()) character.dispose();
       remoteCharacters.clear();
