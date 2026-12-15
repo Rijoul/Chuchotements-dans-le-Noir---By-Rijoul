@@ -113,7 +113,7 @@ function attachRtcData(peerUid,channel,hostSide){
     const x=Number(s.x),y=Number(s.y),z=Number(s.z),yaw=Number(s.yaw),pitch=Number(s.pitch);
     const b=game3d.world.bounds;
     if(![x,y,z,yaw,pitch].every(Number.isFinite)||x<b.minX+0.4||x>b.maxX-0.4||z<b.minZ+0.4||z>b.maxZ-0.4||y<0.5||y>2.5)return;
-    remotePlayers.set(peerUid,{x,y,z,yaw,pitch,lastSeen:Date.now()});
+    remotePlayers.set(peerUid,{x,y,z,yaw,pitch,role:peerUid===creatureUid?"creature":"human",lastSeen:Date.now()});
     game3d.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
    }else{
     const x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
@@ -291,9 +291,10 @@ async function showGameScreen(lobby){
  if(hint)hint.textContent="Z/Q/S/D ou ZQSD : se déplacer · Souris : regarder · Maj : courir · Échap : libérer la souris.";
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
+  creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
   game3d=createLabyrinthGame3D(game3dContainer);
   game3d.setFlashlightEnabled(flashlightEnabled);
-  game3d.setCreatureMode(creatureUid===realtimeUid);
+  game3d.setCreatureMode(realtimeUid===creatureUid);
   setNetworkStatus("Labyrinthe 3D actif — synchronisation des positions 3D à venir.");
  } catch(error) {
   console.error("Initialisation 3D impossible :",error);
@@ -390,6 +391,7 @@ async function showRoom(lobbyId, privateCode = null) {
     }
 
     const isHost = lobby.hostUid === currentUid;
+    if(typeof lobby.creatureUid === "string") creatureUid=lobby.creatureUid;
     if(creatureSelection){
       creatureSelection.hidden=!(isHost && lobby.status==="waiting");
       if(isHost && lobby.status==="waiting"){
@@ -607,8 +609,7 @@ startGameButton.addEventListener("click", async () => {
   startGameButton.disabled = true;
   try {
     creatureUid=creaturePlayerSelect?.value||null;
-    await startLobbyGame(activeLobbyId);
-    game3d?.setCreatureMode(creatureUid===realtimeUid);
+    await startLobbyGame(activeLobbyId, creatureUid);
   } catch (error) {
     window.alert(error.message || "Impossible de démarrer la partie.");
   } finally {
