@@ -3,8 +3,14 @@ import {
   subscribeToLobby, leaveLobby, deleteHostedLobby,
   expireSoloLobby, clearStalePlayerRoom, getCurrentPlayerId, startLobbyGame
 } from "./lobbies.js";
-import { playerReady } from "./firebase.js";
+import { playerReady, recreateAnonymousAccount } from "./firebase.js";
+import { prepareAccountReset } from "./lobbies.js";
 
+const settingsDialog = document.querySelector("#settings-dialog");
+const openSettingsButton = document.querySelector("#open-settings");
+const closeSettingsButton = document.querySelector("#close-settings");
+const resetAccountButton = document.querySelector("#reset-account");
+const settingsNote = document.querySelector("#settings-note");
 const createButton = document.querySelector("#create-lobby");
 const refreshButton = document.querySelector("#refresh-lobbies");
 const joinPrivateButton = document.querySelector("#join-private");
@@ -431,3 +437,30 @@ form.addEventListener("submit", async (event) => {
 
 startLobbyListener();
 console.info("Chuchotements dans le Noir — initialisation Firebase.");
+
+
+openSettingsButton?.addEventListener("click", () => {
+  settingsNote.textContent = "";
+  settingsDialog.showModal();
+});
+closeSettingsButton?.addEventListener("click", () => settingsDialog.close());
+settingsDialog?.addEventListener("click", (event) => {
+  if (event.target === settingsDialog) settingsDialog.close();
+});
+resetAccountButton?.addEventListener("click", async () => {
+  const confirmed = window.confirm("Attention : votre compte anonyme actuel sera supprimé définitivement. Un nouveau compte sera créé. Continuer ?");
+  if (!confirmed) return;
+  resetAccountButton.disabled = true;
+  settingsNote.textContent = "Suppression de l'ancien compte et création du nouveau…";
+  try {
+    await prepareAccountReset();
+    await recreateAnonymousAccount();
+    window.location.reload();
+  } catch (error) {
+    console.error("Réinitialisation du compte impossible :", error);
+    settingsNote.textContent = error.code === "auth/requires-recent-login"
+      ? "Firebase demande une reconnexion avant de supprimer ce compte. Rechargez la page puis réessayez."
+      : (error.message || "Impossible de réinitialiser le compte. Réessayez.");
+    resetAccountButton.disabled = false;
+  }
+});
