@@ -1,0 +1,88 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import { GAME3D_CONFIG } from "./config.js";
+import { createLabyrinthWorld } from "./world.js";
+import { createFirstPersonControls } from "./controls.js";
+import { createFlashlight } from "./lighting.js";
+
+export function createLabyrinthGame3D(container) {
+  if (!(container instanceof HTMLElement)) {
+    throw new TypeError("Le moteur 3D nécessite un élément HTML valide.");
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050706);
+  scene.fog = new THREE.Fog(
+    0x050706,
+    GAME3D_CONFIG.world.fogNear,
+    GAME3D_CONFIG.world.fogFar
+  );
+
+  const camera = new THREE.PerspectiveCamera(76, 1, 0.08, 180);
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance"
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.85;
+  renderer.domElement.className = "game3d-canvas";
+  renderer.domElement.setAttribute("aria-label", "Exploration 3D à la première personne");
+  container.appendChild(renderer.domElement);
+
+  const world = createLabyrinthWorld(scene);
+  const flashlight = createFlashlight(camera);
+  scene.add(flashlight.ambient);
+  scene.add(camera);
+  const controls = createFirstPersonControls(camera, renderer.domElement, world);
+
+  let frameId = 0;
+  let previousTime = 0;
+  let running = true;
+
+  function resize() {
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+  }
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(container);
+  resize();
+
+  function frame(time) {
+    if (!running) return;
+    const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 0;
+    previousTime = time;
+    controls.update(delta);
+    renderer.render(scene, camera);
+    frameId = requestAnimationFrame(frame);
+  }
+  frameId = requestAnimationFrame(frame);
+
+  return {
+    scene,
+    camera,
+    renderer,
+    world,
+    controls,
+    setFlashlightEnabled: flashlight.setEnabled,
+    destroy() {
+      if (!running) return;
+      running = false;
+      cancelAnimationFrame(frameId);
+      resizeObserver.disconnect();
+      controls.dispose();
+      flashlight.dispose();
+      world.dispose();
+      scene.remove(flashlight.ambient);
+      scene.remove(camera);
+      renderer.dispose();
+      renderer.domElement.remove();
+    }
+  };
+}
