@@ -8,6 +8,11 @@ import { db, playerReady } from "./firebase.js";
 const lobbiesRef = collection(db, "lobbies");
 const SOLO_TIMEOUT_MS = 10 * 60 * 1000;
 
+export async function getCurrentPlayerId() {
+  const user = await playerReady;
+  return user.uid;
+}
+
 function makePrivateCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
