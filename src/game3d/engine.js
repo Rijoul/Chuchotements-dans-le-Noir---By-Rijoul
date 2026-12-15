@@ -3,6 +3,7 @@ import { GAME3D_CONFIG } from "./config.js";
 import { createLabyrinthWorld } from "./world.js";
 import { createFirstPersonControls } from "./controls.js";
 import { createFlashlight } from "./lighting.js";
+import { createRemoteHuman } from "./characters.js";
 
 export function createLabyrinthGame3D(container) {
   if (!(container instanceof HTMLElement)) {
@@ -38,6 +39,21 @@ export function createLabyrinthGame3D(container) {
   scene.add(camera);
   const controls = createFirstPersonControls(camera, renderer.domElement, world);
 
+  const remoteCharacters = new Map();
+  function updateRemotePlayers(players) {
+    const active = new Set();
+    for (const player of players) {
+      if (!player?.uid || player.uid === "local") continue;
+      active.add(player.uid);
+      let character = remoteCharacters.get(player.uid);
+      if (!character) { character = createRemoteHuman(scene, player.uid); remoteCharacters.set(player.uid, character); }
+      character.update(player);
+    }
+    for (const [uid, character] of remoteCharacters) {
+      if (!active.has(uid)) { character.dispose(); remoteCharacters.delete(uid); }
+    }
+  }
+
   let frameId = 0;
   let previousTime = 0;
   let running = true;
@@ -70,6 +86,8 @@ export function createLabyrinthGame3D(container) {
     renderer,
     world,
     controls,
+    getPlayerState: controls.getPlayerState,
+    updateRemotePlayers,
     setFlashlightEnabled: flashlight.setEnabled,
     destroy() {
       if (!running) return;
@@ -77,6 +95,8 @@ export function createLabyrinthGame3D(container) {
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       controls.dispose();
+      for (const character of remoteCharacters.values()) character.dispose();
+      remoteCharacters.clear();
       flashlight.dispose();
       world.dispose();
       scene.remove(flashlight.ambient);
