@@ -213,8 +213,90 @@ export function createLabyrinthWorld(scene) {
   debris.instanceMatrix.needsUpdate = true;
   scene.add(debris);
 
+
+  // Décor interactif : portes, interrupteurs et armoires de dissimulation.
+  const interactables = [];
+  const doorMaterial = new THREE.MeshStandardMaterial({ color: 0x343b3a, metalness: 0.78, roughness: 0.42 });
+  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x747c75, metalness: 0.65, roughness: 0.55 });
+  const switchMaterial = new THREE.MeshStandardMaterial({ color: 0x252c29, metalness: 0.45, roughness: 0.7 });
+  const greenMaterial = new THREE.MeshStandardMaterial({ color: 0x9b3024, emissive: 0x681309, emissiveIntensity: 0.8 });
+  const lockerMaterial = new THREE.MeshStandardMaterial({ color: 0x343c3b, metalness: 0.62, roughness: 0.6 });
+  const interactiveLights = [];
+  const cellPosition = (row, column) => new THREE.Vector3(
+    column * cellSize + cellSize / 2 - offsetX, 0,
+    row * cellSize + cellSize / 2 - offsetZ
+  );
+  function addDoor(row, column, rotation = 0) {
+    if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
+    const p = cellPosition(row, column);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.8, 0.16), frameMaterial);
+    frame.position.set(p.x, 1.4, p.z);
+    frame.rotation.y = rotation;
+    scene.add(frame);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.55, 0.09), doorMaterial);
+    leaf.position.set(p.x, 1.28, p.z);
+    leaf.rotation.y = rotation;
+    scene.add(leaf);
+    interactables.push({ type: "door", position: p, object: leaf, opened: false, frame });
+  }
+  function addSwitch(row, column) {
+    if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
+    const p = cellPosition(row, column);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.09), switchMaterial);
+    plate.position.set(p.x + 1.1, 1.35, p.z - 1.4);
+    scene.add(plate);
+    const button = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.06), greenMaterial);
+    button.position.set(p.x + 1.1, 1.35, p.z - 1.33);
+    scene.add(button);
+    const light = new THREE.PointLight(0xffd6a0, 0, 7, 2);
+    light.position.set(p.x, 2.5, p.z);
+    scene.add(light);
+    interactiveLights.push(light);
+    interactables.push({ type: "switch", position: p, object: button, light, on: false });
+  }
+  function addHideout(row, column) {
+    if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
+    const p = cellPosition(row, column);
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.1, 0.9), lockerMaterial);
+    cabinet.position.set(p.x - 1.25, 1.05, p.z + 1.2);
+    scene.add(cabinet);
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.8, 0.02), frameMaterial);
+    seam.position.set(p.x - 1.25, 1.05, p.z + 0.735);
+    scene.add(seam);
+    interactables.push({ type: "hideout", position: p, object: cabinet, hidden: false });
+  }
+  addDoor(3, 5, Math.PI / 2);
+  addDoor(9, 9, 0);
+  addSwitch(5, 3);
+  addSwitch(11, 4);
+  addHideout(7, 3);
+  addHideout(13, 10);
+
+  function interact(position) {
+    let nearest = null, nearestDistance = 2.8;
+    for (const item of interactables) {
+      const distance = Math.hypot(position.x - item.position.x, position.z - item.position.z);
+      if (distance < nearestDistance) { nearest = item; nearestDistance = distance; }
+    }
+    if (!nearest) return { ok: false, message: "Approchez-vous d'un objet interactif." };
+    if (nearest.type === "door") {
+      nearest.opened = !nearest.opened;
+      nearest.object.rotation.y += nearest.opened ? -Math.PI / 2 : Math.PI / 2;
+      return { ok: true, message: nearest.opened ? "Porte ouverte" : "Porte fermée", type: "door" };
+    }
+    if (nearest.type === "switch") {
+      nearest.on = !nearest.on;
+      nearest.light.intensity = nearest.on ? 3.2 : 0;
+      nearest.object.material = nearest.on ? frameMaterial : greenMaterial;
+      return { ok: true, message: nearest.on ? "Éclairage activé" : "Éclairage éteint", type: "switch" };
+    }
+    nearest.hidden = !nearest.hidden;
+    return { ok: true, message: nearest.hidden ? "Vous vous cachez — E pour ressortir" : "Vous êtes sorti de la cachette", type: "hideout", hidden: nearest.hidden };
+  }
+
   return {
     wallMeshes,
+    interact,
     bounds: {
       minX: -offsetX,
       maxX: offsetX,
@@ -223,6 +305,9 @@ export function createLabyrinthWorld(scene) {
     },
     spawn: new THREE.Vector3(-offsetX + cellSize * 1.5, 1.7, -offsetZ + cellSize * 1.5),
     dispose() {
+      for (const item of interactables) { scene.remove(item.object); if (item.frame) scene.remove(item.frame); if (item.light) scene.remove(item.light); }
+      for (const light of interactiveLights) scene.remove(light);
+      doorMaterial.dispose(); frameMaterial.dispose(); switchMaterial.dispose(); greenMaterial.dispose(); lockerMaterial.dispose();
       scene.remove(floor);
       floor.geometry.dispose();
       floor.material.dispose();
