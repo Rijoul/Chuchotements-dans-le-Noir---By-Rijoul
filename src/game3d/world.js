@@ -84,6 +84,7 @@ export function createLabyrinthWorld(scene) {
     roughness: 0.48
   });
   const pipeGeometry = new THREE.CylinderGeometry(0.09, 0.09, cellSize * 2.8, 10);
+  const pipeMeshes = [];
   for (let row = 1; row < rows - 1; row += 4) {
     const pipe = new THREE.Mesh(pipeGeometry, pipeMaterial);
     pipe.rotation.z = Math.PI / 2;
@@ -241,6 +242,7 @@ export function createLabyrinthWorld(scene) {
       for (const mesh of wallMeshes) {
         scene.remove(mesh);
       }
+      for (const pipe of pipeMeshes) scene.remove(pipe);
       wallGeometry.dispose();
       wallMaterial.dispose();
       wallTexture.dispose();
