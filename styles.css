@@ -175,3 +175,11 @@ footer { color: #666; display: flex; justify-content: space-between; padding: 0 
 #game-canvas{aspect-ratio:16/9;max-height:70vh;object-fit:contain;cursor:crosshair}
 .game-footer,.prototype-note{margin-left:24px;margin-right:24px}
 @media(max-width:600px){.lobby-scene{min-height:330px}.lobby-scene-top{font-size:8px;padding:12px}.lobby-scene-name{font-size:12px;padding:0 5px 6px}.lobby-room-art{height:255px}.lobby-player-slots{inset:55px 1% 25px;gap:2px}.lobby-player-card{width:12.5%;height:155px}.lobby-avatar{transform:scale(.72);transform-origin:bottom}.lobby-player-name{font-size:8px;padding:5px 3px;max-width:68px}.lobby-scene-bottom{font-size:8px}}
+
+.topbar-actions{display:flex;align-items:center;gap:18px}.settings-trigger{padding:10px 13px;font-size:10px}
+.settings-copy{color:#999;font-size:12px;line-height:1.7;margin:0}
+.reset-warning{border:1px solid #633b3b;background:#211313;padding:15px;margin:6px 0}
+.reset-warning strong{font-size:13px;color:#ffe4e4}.reset-warning p{font-size:11px;line-height:1.7;color:#c5aaaa;margin:9px 0 0}
+.settings-dialog .modal-card{gap:16px}
+#reset-account:disabled{opacity:.5;cursor:wait}
+@media(max-width:600px){.topbar-actions{gap:8px}.settings-trigger{padding:9px;font-size:9px}.connection-status{font-size:8px}}
