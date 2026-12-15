@@ -81,6 +81,8 @@ export function createFirstPersonControls(camera, domElement, world) {
     return true;
   }
 
+  function getPlayerState() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch }; }
+
   function dispose() {
     disposed = true;
     document.exitPointerLock?.();
@@ -92,5 +94,5 @@ export function createFirstPersonControls(camera, domElement, world) {
     window.removeEventListener("blur", onBlur);
   }
 
-  return { update, dispose, get locked() { return locked; } };
+  return { update, dispose, getPlayerState, get locked() { return locked; } };
 }
