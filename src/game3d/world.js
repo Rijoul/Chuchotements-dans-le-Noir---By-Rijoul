@@ -237,7 +237,7 @@ export function createLabyrinthWorld(scene) {
     leaf.position.set(p.x, 1.28, p.z);
     leaf.rotation.y = rotation;
     scene.add(leaf);
-    interactables.push({ type: "door", position: p, object: leaf, opened: false, frame });
+    interactables.push({ id: "door-" + row + "-" + column, type: "door", position: p, object: leaf, opened: false, frame, closedRotation: rotation });
   }
   function addSwitch(row, column) {
     if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
@@ -252,7 +252,7 @@ export function createLabyrinthWorld(scene) {
     light.position.set(p.x, 2.5, p.z);
     scene.add(light);
     interactiveLights.push(light);
-    interactables.push({ type: "switch", position: p, object: button, light, on: false });
+    interactables.push({ id: "switch-" + row + "-" + column, type: "switch", position: p, object: button, light, on: false });
   }
   function addHideout(row, column) {
     if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
@@ -263,7 +263,7 @@ export function createLabyrinthWorld(scene) {
     const seam = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.8, 0.02), frameMaterial);
     seam.position.set(p.x - 1.25, 1.05, p.z + 0.735);
     scene.add(seam);
-    interactables.push({ type: "hideout", position: p, object: cabinet, hidden: false });
+    interactables.push({ id: "hideout-" + row + "-" + column, type: "hideout", position: p, object: cabinet, hidden: false });
   }
   addDoor(3, 5, Math.PI / 2);
   addDoor(9, 9, 0);
@@ -281,21 +281,23 @@ export function createLabyrinthWorld(scene) {
     if (!nearest) return { ok: false, message: "Approchez-vous d'un objet interactif." };
     if (nearest.type === "door") {
       nearest.opened = !nearest.opened;
-      nearest.object.rotation.y += nearest.opened ? -Math.PI / 2 : Math.PI / 2;
-      return { ok: true, message: nearest.opened ? "Porte ouverte" : "Porte fermée", type: "door" };
+      nearest.object.rotation.y = nearest.closedRotation + (nearest.opened ? -Math.PI / 2 : 0);
+      return { ok: true, id: nearest.id, message: nearest.opened ? "Porte ouverte" : "Porte fermée", type: "door", state: { opened: nearest.opened } };
     }
     if (nearest.type === "switch") {
       nearest.on = !nearest.on;
       nearest.light.intensity = nearest.on ? 3.2 : 0;
       nearest.object.material = nearest.on ? frameMaterial : greenMaterial;
-      return { ok: true, message: nearest.on ? "Éclairage activé" : "Éclairage éteint", type: "switch" };
+      return { ok: true, id: nearest.id, message: nearest.on ? "Éclairage activé" : "Éclairage éteint", type: "switch", state: { on: nearest.on } };
     }
     nearest.hidden = !nearest.hidden;
-    return { ok: true, message: nearest.hidden ? "Vous vous cachez — E pour ressortir" : "Vous êtes sorti de la cachette", type: "hideout", hidden: nearest.hidden };
+    return { ok: true, id: nearest.id, message: nearest.hidden ? "Vous vous cachez — E pour ressortir" : "Vous êtes sorti de la cachette", type: "hideout", hidden: nearest.hidden };
   }
 
   return {
     wallMeshes,
+    getInteractablesState,
+    applyInteractablesState,
     interact,
     bounds: {
       minX: -offsetX,
