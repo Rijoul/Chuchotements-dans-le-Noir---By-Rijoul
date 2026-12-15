@@ -31,6 +31,10 @@ const roomCode = document.querySelector("#room-code");
 const leaveRoomButton = document.querySelector("#leave-room");
 const deleteRoomButton = document.querySelector("#delete-room");
 const startGameButton = document.querySelector("#start-game");
+const lobbyPlayerSlots = document.querySelector("#lobby-player-slots");
+const lobbySceneName = document.querySelector("#lobby-scene-name");
+const lobbySceneCode = document.querySelector("#lobby-scene-code");
+const lobbyReadyCount = document.querySelector("#lobby-ready-count");
 
 let unsubscribeLobbies = null;
 let unsubscribeRoom = null;
@@ -42,182 +46,82 @@ let gameFrame = null;
 let gameLastFrame = 0;
 let activeGameLobbyId = null;
 let gameEscaped = false;
-const movementKeys = { up: false, down: false, left: false, right: false };
-const gamePlayer = { x: 64, y: 64, radius: 10, speed: 185 };
+
+const movementKeys = { forward:false, backward:false, turnLeft:false, turnRight:false };
+const gamePlayer = { x:64, y:64, angle:0, speed:125 };
 const gameWalls = [
-  [150, 0, 18, 170], [150, 225, 18, 150], [150, 430, 18, 82],
-  [300, 90, 18, 180], [300, 325, 18, 187],
-  [450, 0, 18, 120], [450, 175, 18, 190], [450, 445, 18, 67],
-  [600, 85, 18, 180], [600, 325, 18, 187],
-  [0, 170, 95, 16], [205, 170, 95, 16], [355, 170, 95, 16], [505, 170, 95, 16], [655, 170, 145, 16],
-  [75, 340, 93, 16], [225, 340, 93, 16], [375, 340, 93, 16], [525, 340, 93, 16], [675, 340, 45, 16]
+ [150,0,18,170],[150,225,18,150],[150,430,18,82],[300,90,18,180],[300,325,18,187],
+ [450,0,18,120],[450,175,18,190],[450,445,18,67],[600,85,18,180],[600,325,18,187],
+ [0,170,95,16],[205,170,95,16],[355,170,95,16],[505,170,95,16],[655,170,145,16],
+ [75,340,93,16],[225,340,93,16],[375,340,93,16],[525,340,93,16],[675,340,45,16]
 ];
-
-
-function drawGameScene() {
-  const ctx = gameCanvas.getContext("2d");
-  const width = gameCanvas.width;
-  const height = gameCanvas.height;
-  ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "#050706";
-  ctx.fillRect(0, 0, width, height);
-
-  // Sol quadrillé discret, dans le style noir et blanc du jeu.
-  ctx.strokeStyle = "rgba(190,205,194,0.055)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= width; x += 32) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
-  }
-  for (let y = 0; y <= height; y += 32) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
-  }
-
-  // Murs dessinés en traits pâles.
-  for (const [x, y, w, h] of gameWalls) {
-    ctx.fillStyle = "#171c19";
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "#7e8981";
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
-    ctx.strokeStyle = "rgba(220,230,222,0.18)";
-    ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w - 4, y + 4); ctx.stroke();
-  }
-
-  // Sortie : l'ouverture dans le mur mène à cette porte.
-  ctx.fillStyle = gameEscaped ? "#dcefe1" : "#18221b";
-  ctx.fillRect(744, 452, 34, 48);
-  ctx.strokeStyle = gameEscaped ? "#f2fff4" : "#c5d3c8";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(744, 452, 34, 48);
-  ctx.beginPath();
-  ctx.moveTo(750, 458);
-  ctx.lineTo(750, 494);
-  ctx.stroke();
-  ctx.fillStyle = "#dce9df";
-  ctx.font = "10px monospace";
-  ctx.fillText(gameEscaped ? "SORTIE !" : "SORTIE", 738, 443);
-  if (gameEscaped) {
-    ctx.fillStyle = "rgba(0,0,0,0.78)";
-    ctx.fillRect(0, 0, width, height);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#f0f5f0";
-    ctx.font = "bold 30px monospace";
-    ctx.fillText("VOUS ÊTES SORTI", width / 2, height / 2 - 8);
-    ctx.font = "13px monospace";
-    ctx.fillStyle = "#b9c8bd";
-    ctx.fillText("Vous avez trouvé la sortie.", width / 2, height / 2 + 22);
-    ctx.textAlign = "left";
-  }
-
-  // Joueur local.
-  const glow = ctx.createRadialGradient(gamePlayer.x, gamePlayer.y, 2, gamePlayer.x, gamePlayer.y, 35);
-  glow.addColorStop(0, "rgba(235,245,237,0.24)");
-  glow.addColorStop(1, "rgba(235,245,237,0)");
-  ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(gamePlayer.x, gamePlayer.y, 35, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#f0f3ef";
-  ctx.beginPath(); ctx.arc(gamePlayer.x, gamePlayer.y, gamePlayer.radius, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#87938a";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+function collidesAt(x,y){
+ if(x<12||y<12||x>788||y>500)return true;
+ return gameWalls.some(([wx,wy,ww,wh])=>x>=wx-8&&x<=wx+ww+8&&y>=wy-8&&y<=wy+wh+8);
 }
-
-function collidesWithWall(x, y) {
-  const r = gamePlayer.radius;
-  if (x - r < 0 || y - r < 0 || x + r > gameCanvas.width || y + r > gameCanvas.height) return true;
-  return gameWalls.some(([wx, wy, ww, wh]) => {
-    const closestX = Math.max(wx, Math.min(x, wx + ww));
-    const closestY = Math.max(wy, Math.min(y, wy + wh));
-    const dx = x - closestX;
-    const dy = y - closestY;
-    return dx * dx + dy * dy < r * r;
-  });
+function castWall(angle){
+ const step=3,dx=Math.cos(angle),dy=Math.sin(angle);
+ for(let d=0;d<850;d+=step){
+  const x=gamePlayer.x+dx*d,y=gamePlayer.y+dy*d;
+  if(x>735&&y>438&&y<505)return {distance:d,door:true};
+  if(collidesAt(x,y))return {distance:d,door:false};
+ }
+ return {distance:850,door:false};
 }
-
-function gameLoop(timestamp) {
-  if (gameScreen.hidden) { gameFrame = null; return; }
-  const delta = Math.min((timestamp - (gameLastFrame || timestamp)) / 1000, 0.04);
-  gameLastFrame = timestamp;
-  let dx = Number(movementKeys.right) - Number(movementKeys.left);
-  let dy = Number(movementKeys.down) - Number(movementKeys.up);
-  const length = Math.hypot(dx, dy) || 1;
-  dx = dx / length * gamePlayer.speed * delta;
-  dy = dy / length * gamePlayer.speed * delta;
-  if (!gameEscaped) {
-    if (!collidesWithWall(gamePlayer.x + dx, gamePlayer.y)) gamePlayer.x += dx;
-    if (!collidesWithWall(gamePlayer.x, gamePlayer.y + dy)) gamePlayer.y += dy;
-
-    // Détection de l'entrée dans la zone de sortie.
-    const doorCenterX = 761;
-    const doorCenterY = 476;
-    if (Math.hypot(gamePlayer.x - doorCenterX, gamePlayer.y - doorCenterY) < 27) {
-      gameEscaped = true;
-      for (const key of Object.keys(movementKeys)) movementKeys[key] = false;
-      const hint = document.querySelector("#game-hint");
-      if (hint) hint.textContent = "Vous avez trouvé la sortie ! Vous avez gagné.";
-    }
-  }
-  drawGameScene();
-  gameFrame = window.requestAnimationFrame(gameLoop);
+function drawGameScene(){
+ const ctx=gameCanvas.getContext("2d"),w=gameCanvas.width,h=gameCanvas.height,horizon=h*.48;
+ const ceiling=ctx.createLinearGradient(0,0,0,horizon);ceiling.addColorStop(0,"#020303");ceiling.addColorStop(1,"#171a17");ctx.fillStyle=ceiling;ctx.fillRect(0,0,w,horizon);
+ const floor=ctx.createLinearGradient(0,horizon,0,h);floor.addColorStop(0,"#292b27");floor.addColorStop(1,"#050606");ctx.fillStyle=floor;ctx.fillRect(0,horizon,w,h-horizon);
+ const fov=Math.PI/2.9;
+ for(let x=0;x<w;x+=2){
+  const rayAngle=gamePlayer.angle+(x/w-.5)*fov,hit=castWall(rayAngle),distance=Math.max(1,hit.distance*Math.cos(rayAngle-gamePlayer.angle));
+  const wallHeight=Math.min(h*1.6,h*145/distance),top=horizon-wallHeight/2,shade=Math.max(18,Math.min(145,150-distance*.22));
+  ctx.fillStyle=hit.door?"#89917e":"rgb("+Math.round(shade*.72)+","+Math.round(shade*.76)+","+Math.round(shade*.7)+")";ctx.fillRect(x,top,2,wallHeight);
+ }
+ const light=ctx.createRadialGradient(w/2,h*.54,5,w/2,h*.54,w*.55);light.addColorStop(0,"rgba(210,220,205,.12)");light.addColorStop(1,"rgba(0,0,0,.62)");ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+ const vignette=ctx.createRadialGradient(w/2,h/2,h*.2,w/2,h/2,h*.8);vignette.addColorStop(0,"transparent");vignette.addColorStop(1,"rgba(0,0,0,.8)");ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+ if(gameEscaped){ctx.fillStyle="#000c";ctx.fillRect(0,0,w,h);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold 30px monospace";ctx.fillText("VOUS ÊTES SORTI",w/2,h/2);ctx.font="14px monospace";ctx.fillText("Vous avez trouvé la sortie.",w/2,h/2+28);ctx.textAlign="left";}
 }
-
-function showGameScreen(lobby) {
-  activeGameLobbyId = lobby.id;
-  heroSection.hidden = true;
-  activeRoom.hidden = true;
-  publicPanel.hidden = true;
-  gameScreen.hidden = false;
-  gamePlayerCount.textContent = `Joueurs dans le salon : ${lobby.playerCount || lobby.playerUids?.length || 1}/8`;
-  if (gameFrame === null) {
-    gameEscaped = false;
-    gamePlayer.x = 64;
-    gamePlayer.y = 64;
-    const hint = document.querySelector("#game-hint");
-    if (hint) hint.textContent = "Déplacement : ZQSD ou flèches directionnelles. Trouvez la sortie.";
-    gameLastFrame = 0;
-    gameFrame = window.requestAnimationFrame(gameLoop);
-  } else {
-    drawGameScene();
-  }
+function gameLoop(timestamp){
+ if(gameScreen.hidden){gameFrame=null;return;}
+ const delta=Math.min((timestamp-(gameLastFrame||timestamp))/1000,.04);gameLastFrame=timestamp;
+ gamePlayer.angle+=(Number(movementKeys.turnRight)-Number(movementKeys.turnLeft))*1.8*delta;
+ const direction=Number(movementKeys.forward)-Number(movementKeys.backward);
+ const dx=Math.cos(gamePlayer.angle)*direction*gamePlayer.speed*delta,dy=Math.sin(gamePlayer.angle)*direction*gamePlayer.speed*delta;
+ if(!gameEscaped){
+  if(!collidesAt(gamePlayer.x+dx,gamePlayer.y))gamePlayer.x+=dx;
+  if(!collidesAt(gamePlayer.x,gamePlayer.y+dy))gamePlayer.y+=dy;
+  if(gamePlayer.x>730&&gamePlayer.y>438){gameEscaped=true;for(const key of Object.keys(movementKeys))movementKeys[key]=false;const hint=document.querySelector("#game-hint");if(hint)hint.textContent="Vous avez trouvé la sortie !";}
+ }
+ drawGameScene();gameFrame=window.requestAnimationFrame(gameLoop);
 }
-
-function stopGameScreen() {
-  gameScreen.hidden = true;
-  if (gameFrame !== null) window.cancelAnimationFrame(gameFrame);
-  gameFrame = null;
-  gameLastFrame = 0;
-  activeGameLobbyId = null;
-  gameEscaped = false;
-  for (const key of Object.keys(movementKeys)) movementKeys[key] = false;
-  heroSection.hidden = false;
+function showGameScreen(lobby){
+ activeGameLobbyId=lobby.id;heroSection.hidden=true;activeRoom.hidden=true;publicPanel.hidden=true;gameScreen.hidden=false;
+ gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
+ if(gameFrame===null){gameEscaped=false;gamePlayer.x=64;gamePlayer.y=64;gamePlayer.angle=0;const hint=document.querySelector("#game-hint");if(hint)hint.textContent="Z/W : avancer · S : reculer · Souris : regarder · Q/D : tourner";gameLastFrame=0;gameFrame=window.requestAnimationFrame(gameLoop);}else drawGameScene();
 }
-
-function setMovementKey(key, pressed) {
-  const normalized = key.toLowerCase();
-  if (normalized === "arrowup" || normalized === "z" || normalized === "w") movementKeys.up = pressed;
-  if (normalized === "arrowdown" || normalized === "s") movementKeys.down = pressed;
-  if (normalized === "arrowleft" || normalized === "q" || normalized === "a") movementKeys.left = pressed;
-  if (normalized === "arrowright" || normalized === "d") movementKeys.right = pressed;
+function stopGameScreen(){
+ gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
+ for(const key of Object.keys(movementKeys))movementKeys[key]=false;heroSection.hidden=false;document.exitPointerLock?.();
 }
-
-window.addEventListener("keydown", (event) => {
-  if (gameScreen.hidden) return;
-  if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key)) event.preventDefault();
-  setMovementKey(event.key, true);
+function setMovementKey(key,pressed){
+ const k=key.toLowerCase();
+ if(["z","w","arrowup"].includes(k))movementKeys.forward=pressed;
+ if(k==="s"||k==="arrowdown")movementKeys.backward=pressed;
+ if(["q","a","arrowleft"].includes(k))movementKeys.turnLeft=pressed;
+ if(["d","arrowright"].includes(k))movementKeys.turnRight=pressed;
+}
+window.addEventListener("keydown",event=>{if(gameScreen.hidden)return;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key))event.preventDefault();setMovementKey(event.key,true);});
+window.addEventListener("keyup",event=>setMovementKey(event.key,false));
+window.addEventListener("blur",()=>{for(const key of Object.keys(movementKeys))movementKeys[key]=false;});
+document.querySelectorAll(".touch-controls [data-dir]").forEach(button=>{
+ const dir=button.dataset.dir;
+ const press=event=>{event.preventDefault();if(dir==="up")movementKeys.forward=true;if(dir==="down")movementKeys.backward=true;if(dir==="left")movementKeys.turnLeft=true;if(dir==="right")movementKeys.turnRight=true;};
+ const release=()=>{if(dir==="up")movementKeys.forward=false;if(dir==="down")movementKeys.backward=false;if(dir==="left")movementKeys.turnLeft=false;if(dir==="right")movementKeys.turnRight=false;};
+ button.addEventListener("pointerdown",press);button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("pointerleave",release);
 });
-window.addEventListener("keyup", (event) => setMovementKey(event.key, false));
-window.addEventListener("blur", () => {
-  for (const key of Object.keys(movementKeys)) movementKeys[key] = false;
-});
-document.querySelectorAll(".touch-controls [data-dir]").forEach((button) => {
-  const direction = button.dataset.dir;
-  const press = (event) => { event.preventDefault(); movementKeys[direction] = true; };
-  const release = () => { movementKeys[direction] = false; };
-  button.addEventListener("pointerdown", press);
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("pointerleave", release);
-});
+gameCanvas.addEventListener("click",()=>gameCanvas.requestPointerLock?.());
+document.addEventListener("mousemove",event=>{if(document.pointerLockElement===gameCanvas&&!gameScreen.hidden)gamePlayer.angle+=event.movementX*.0025;});
 
 function showMessage(message, isError = false) {
   note.textContent = message;
@@ -282,6 +186,25 @@ async function showRoom(lobbyId, privateCode = null) {
     }
     stopGameScreen();
     roomHost.textContent = lobby.hostName || "Joueur";
+    lobbySceneName.textContent = (lobby.hostName || "SALON").toUpperCase() + "'S ROOM";
+    lobbySceneCode.textContent = lobby.visibility === "private" ? lobby.id : "PUBLIC";
+    const ids = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
+    lobbyReadyCount.textContent = ids.length + "/8 JOUEURS";
+    lobbyPlayerSlots.replaceChildren();
+    for (let i = 0; i < 8; i++) {
+      const card = document.createElement("div");
+      card.className = "lobby-player-card" + (i === 0 ? " is-host" : "") + (i >= ids.length ? " is-empty" : "");
+      const name = document.createElement("span");
+      name.className = "lobby-player-name";
+      name.textContent = i < ids.length ? (i === 0 ? (lobby.hostName || "HÔTE") : "JOUEUR " + (i + 1)) : "EN ATTENTE";
+      const state = document.createElement("span");
+      state.className = "lobby-player-state";
+      state.textContent = i < ids.length ? (i === 0 ? "HÔTE" : "CONNECTÉ") : "LIBRE";
+      const avatar = document.createElement("span");
+      avatar.className = "lobby-avatar";
+      card.append(name, state, avatar);
+      lobbyPlayerSlots.append(card);
+    }
     roomCount.textContent = `${lobby.playerCount || 1}/8`;
     roomStatus.textContent = lobby.status === "waiting" ? "EN ATTENTE" :
       lobby.status === "in_progress" ? "EN PARTIE" : "FERMÉ";
