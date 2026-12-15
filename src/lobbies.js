@@ -226,5 +226,16 @@ export async function clearStalePlayerRoom() {
         transaction.delete(lockRef);
       }
     });
+    return;
+  }
+
+  const lobby = lobbySnapshot.data();
+  if (lobby.hostUid === user.uid &&
+      lobby.status === "waiting" &&
+      Array.isArray(lobby.playerUids) &&
+      lobby.playerUids.length === 1 &&
+      lobby.expiresAt &&
+      lobby.expiresAt.toMillis() <= Date.now()) {
+    await expireSoloLobby(lobbyId, lobby.expiresAt.toMillis());
   }
 }
