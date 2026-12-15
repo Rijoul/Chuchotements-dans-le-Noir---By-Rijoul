@@ -100,18 +100,40 @@ async function signalTo(to,type,payload={}){if(realtimeChannel&&to)await realtim
 
 function attachRtcData(peerUid,channel,hostSide){
  dataChannels.set(peerUid,channel);
- channel.onopen=()=>setNetworkStatus("Joueurs connectés en direct");
- channel.onclose=()=>{dataChannels.delete(peerUid);if(hostSide)remotePlayers.delete(peerUid);};
+ channel.onopen=()=>setNetworkStatus("Joueurs connectés en direct — avatars 3D synchronisés");
+ channel.onclose=()=>{dataChannels.delete(peerUid);if(hostSide){remotePlayers.delete(peerUid);game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));}};
  channel.onmessage=event=>{
   let packet;try{packet=JSON.parse(event.data);}catch{return;}
   if(hostSide&&packet.type==="player-state"){
-   const s=packet.state||{},x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
-   if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle)||x<12||x>788||y<12||y>500||collidesAt(x,y))return;
-   remotePlayers.set(peerUid,{x,y,angle,lastSeen:Date.now()});sendSnapshot();
+   const s=packet.state||{};
+   if(game3d){
+    const x=Number(s.x),y=Number(s.y),z=Number(s.z),yaw=Number(s.yaw),pitch=Number(s.pitch);
+    const b=game3d.world.bounds;
+    if(![x,y,z,yaw,pitch].every(Number.isFinite)||x<b.minX+0.4||x>b.maxX-0.4||z<b.minZ+0.4||z>b.maxZ-0.4||y<0.5||y>2.5)return;
+    remotePlayers.set(peerUid,{x,y,z,yaw,pitch,lastSeen:Date.now()});
+    game3d.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
+   }else{
+    const x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle)||x<12||x>788||y<12||y>500||collidesAt(x,y))return;
+    remotePlayers.set(peerUid,{x,y,angle,lastSeen:Date.now()});
+   }
+   sendSnapshot();
   }else if(!hostSide&&packet.type==="player-snapshot"){
    const seen=new Set();
-   for(const p of packet.players||[]){if(!p||p.uid===realtimeUid)continue;const x=Number(p.x),y=Number(p.y),angle=Number(p.angle);if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle))continue;seen.add(p.uid);remotePlayers.set(p.uid,{x,y,angle,lastSeen:Date.now()});}
+   for(const p of packet.players||[]){
+    if(!p||p.uid===realtimeUid)continue;
+    if(game3d){
+     const x=Number(p.x),y=Number(p.y),z=Number(p.z),yaw=Number(p.yaw),pitch=Number(p.pitch);
+     if(![x,y,z,yaw,pitch].every(Number.isFinite))continue;
+     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,z,yaw,pitch,lastSeen:Date.now()});
+    }else{
+     const x=Number(p.x),y=Number(p.y),angle=Number(p.angle);
+     if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle))continue;
+     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,angle,lastSeen:Date.now()});
+    }
+   }
    for(const uid of [...remotePlayers.keys()])if(!seen.has(uid))remotePlayers.delete(uid);
+   game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
   }
  };
 }
@@ -129,7 +151,8 @@ function newPeer(peerUid,hostSide){
 function sendSnapshot(){
  const now=Date.now();
  for(const [uid,p] of remotePlayers){if(now-p.lastSeen>6000){remotePlayers.delete(uid);peerConnections.get(uid)?.close();peerConnections.delete(uid);dataChannels.delete(uid);}}
- const players=[{uid:realtimeUid,x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle},...[...remotePlayers].map(([uid,p])=>({uid,x:p.x,y:p.y,angle:p.angle}))];
+ const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle};
+ const players=[{uid:realtimeUid,...local},...[...remotePlayers].map(([uid,p])=>({uid,...p}))];
  const packet=JSON.stringify({type:"player-snapshot",players});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
@@ -185,7 +208,13 @@ async function startMultiplayer(lobby){
  stateSendTimer=setInterval(()=>{
   if(gameScreen.hidden||gameEscaped)return;
   if(lobby.hostUid===realtimeUid)sendSnapshot();
-  else{const c=dataChannels.get(lobby.hostUid);if(c?.readyState==="open")c.send(JSON.stringify({type:"player-state",state:{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle}}));}
+  else{
+   const c=dataChannels.get(lobby.hostUid);
+   if(c?.readyState==="open"){
+    const state=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle};
+    c.send(JSON.stringify({type:"player-state",state}));
+   }
+  }
  },100);
 }
 
