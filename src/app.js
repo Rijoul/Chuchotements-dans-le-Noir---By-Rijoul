@@ -1,4 +1,7 @@
-import { createLobby, joinLobby, subscribeToPublicLobbies } from "./lobbies.js";
+import {
+  createLobby, joinLobby, subscribeToPublicLobbies,
+  subscribeToLobby, leaveLobby
+} from "./lobbies.js";
 import { playerReady } from "./firebase.js";
 
 const createButton = document.querySelector("#create-lobby");
@@ -11,9 +14,69 @@ const lobbyList = document.querySelector("#lobby-list");
 const playerNameInput = document.querySelector("#player-name");
 const privateCheckbox = document.querySelector("#private-lobby");
 
+const activeRoom = document.querySelector("#active-room");
+const publicPanel = document.querySelector("#public-lobbies-panel");
+const roomStatus = document.querySelector("#room-status");
+const roomDescription = document.querySelector("#room-description");
+const roomHost = document.querySelector("#room-host");
+const roomCount = document.querySelector("#room-count");
+const roomCodeWrap = document.querySelector("#room-code-wrap");
+const roomCode = document.querySelector("#room-code");
+const leaveRoomButton = document.querySelector("#leave-room");
+
+let unsubscribeLobbies = null;
+let unsubscribeRoom = null;
+let activeLobbyId = null;
+let leavingRoom = false;
+
 function showMessage(message, isError = false) {
   note.textContent = message;
   note.style.color = isError ? "#ff9c9c" : "#aeb9b2";
+}
+
+function showRoom(lobbyId, privateCode = null) {
+  activeLobbyId = lobbyId;
+  if (unsubscribeRoom) unsubscribeRoom();
+
+  activeRoom.hidden = false;
+  publicPanel.hidden = true;
+  createButton.disabled = true;
+  roomCodeWrap.hidden = !privateCode;
+  roomCode.textContent = privateCode || "";
+
+  unsubscribeRoom = subscribeToLobby(lobbyId, (lobby) => {
+    if (!lobby) {
+      roomDescription.textContent = "Ce lobby n'existe plus.";
+      return;
+    }
+    roomHost.textContent = lobby.hostName || "Joueur";
+    roomCount.textContent = `${lobby.playerCount || 1}/8`;
+    roomStatus.textContent = lobby.status === "waiting" ? "EN ATTENTE" :
+      lobby.status === "in_progress" ? "EN PARTIE" : "FERMÉ";
+    roomDescription.textContent = lobby.status === "waiting"
+      ? "Votre lobby est ouvert. Invitez vos amis et attendez les autres joueurs."
+      : lobby.status === "in_progress"
+        ? "La partie est en cours."
+        : "Ce lobby a été fermé par son hôte.";
+    if (lobby.status === "closed") {
+      leaveRoomButton.disabled = true;
+      leaveRoomButton.textContent = "Lobby fermé";
+    }
+  }, (error) => {
+    console.error("Lobby listener:", error);
+    roomDescription.textContent = "Impossible de suivre ce lobby.";
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function hideRoom() {
+  if (unsubscribeRoom) unsubscribeRoom();
+  unsubscribeRoom = null;
+  activeLobbyId = null;
+  activeRoom.hidden = true;
+  publicPanel.hidden = false;
+  createButton.disabled = false;
 }
 
 function renderLobbies(lobbies) {
@@ -57,8 +120,7 @@ function renderLobbies(lobbies) {
       join.disabled = true;
       try {
         await joinLobby(lobby.id);
-        showMessage("Vous avez rejoint le salon. La salle de jeu sera ajoutée à l'étape suivante.");
-        dialog.showModal();
+        showRoom(lobby.id);
       } catch (error) {
         window.alert(error.message || "Impossible de rejoindre ce salon.");
       } finally {
@@ -80,7 +142,6 @@ function showEmptyError(message) {
   lobbyList.append(empty);
 }
 
-let unsubscribe = null;
 async function startLobbyListener() {
   try {
     await playerReady;
@@ -89,11 +150,11 @@ async function startLobbyListener() {
     showEmptyError("Connexion Firebase impossible. Vérifiez que l'authentification anonyme est activée.");
     return;
   }
-  if (unsubscribe) unsubscribe();
+  if (unsubscribeLobbies) unsubscribeLobbies();
   refreshButton.disabled = true;
-  unsubscribe = subscribeToPublicLobbies(renderLobbies, (error) => {
+  unsubscribeLobbies = subscribeToPublicLobbies(renderLobbies, (error) => {
     console.error("Firestore lobbies:", error);
-    showEmptyError("Impossible de charger les salons. Vérifiez la configuration et les règles Firestore.");
+    showEmptyError("Impossible de charger les salons. Vérifiez les règles Firestore.");
   });
   window.setTimeout(() => { refreshButton.disabled = false; }, 700);
 }
@@ -110,10 +171,27 @@ joinPrivateButton.addEventListener("click", async () => {
   const code = window.prompt("Saisissez le code du salon privé :");
   if (!code) return;
   try {
-    await joinLobby(code.trim().toUpperCase());
-    window.alert("Vous avez rejoint le salon privé. La salle de jeu sera ajoutée à l'étape suivante.");
+    const id = code.trim().toUpperCase();
+    await joinLobby(id);
+    showRoom(id);
   } catch (error) {
     window.alert(error.message || "Impossible de rejoindre ce salon privé.");
+  }
+});
+
+leaveRoomButton.addEventListener("click", async () => {
+  if (!activeLobbyId || leavingRoom) return;
+  leavingRoom = true;
+  leaveRoomButton.disabled = true;
+  try {
+    await leaveLobby(activeLobbyId);
+    hideRoom();
+    leaveRoomButton.textContent = "Quitter le lobby";
+  } catch (error) {
+    window.alert(error.message || "Impossible de quitter le lobby.");
+  } finally {
+    leavingRoom = false;
+    leaveRoomButton.disabled = false;
   }
 });
 
@@ -136,16 +214,12 @@ form.addEventListener("submit", async (event) => {
       playerName,
       isPrivate: privateCheckbox.checked
     });
-
-    if (result.accessCode) {
-      showMessage(`Salon privé créé ! Gardez ce code et partagez-le uniquement avec vos invités : ${result.accessCode}`);
-    } else {
-      showMessage("Salon public créé ! Il apparaît maintenant dans la liste.");
-    }
+    dialog.close();
+    showRoom(result.id, result.accessCode);
     startLobbyListener();
   } catch (error) {
     console.error(error);
-    showMessage("Échec de création : " + (error.message || "vérifiez les règles Firestore."), true);
+    showMessage(error.message || "Échec de création. Vérifiez les règles Firestore.", true);
   } finally {
     submit.disabled = false;
   }
