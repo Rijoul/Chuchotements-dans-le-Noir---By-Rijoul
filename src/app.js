@@ -139,7 +139,7 @@ function attachRtcData(peerUid,channel,hostSide){
    sendSnapshot();
   }else if(hostSide&&packet.type==="world-interaction"){
    const s=packet.state||{};
-   if(typeof s.id==="string" && ["door","switch"].includes(s.type) && game3d){
+   if(typeof s.id==="string" && s.type==="door" && game3d){
     const states=game3d.getWorldState();
     const item=states.find(x=>x.id===s.id);
     if(item && s.type==="door" && typeof s.opened==="boolean") item.opened=s.opened;
@@ -354,7 +354,7 @@ function stopGameScreen(){
 function performWorldInteraction(){
   if(!game3d)return;
   const result=game3d.interact();
-  if(result.ok&&["door","switch"].includes(result.type)){
+  if(result.ok&&result.type==="door"){
    if(realtimeLobby?.hostUid===realtimeUid)sendWorldState();
    else{const hostChannel=dataChannels.get(realtimeLobby?.hostUid);if(hostChannel?.readyState==="open")hostChannel.send(JSON.stringify({type:"world-interaction",state:{id:result.id,type:result.type,...result.state}}));}
   }else if(result.ok&&result.type==="hideout"){
