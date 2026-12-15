@@ -264,3 +264,26 @@ export async function clearStalePlayerRoom() {
     await expireSoloLobby(lobbyId, lobby.expiresAt.toMillis());
   }
 }
+
+
+// Nettoie l'appartenance au salon avant de supprimer l'identité Firebase.
+export async function prepareAccountReset() {
+  const user = await playerReady;
+  const lockRef = doc(db, "playerRooms", user.uid);
+  const lockSnapshot = await getDoc(lockRef);
+  if (!lockSnapshot.exists()) return;
+  const lobbyId = lockSnapshot.data().lobbyId;
+  const lobbySnapshot = await getDoc(doc(db, "lobbies", lobbyId));
+  if (!lobbySnapshot.exists()) {
+    await runTransaction(db, async (transaction) => {
+      const latest = await transaction.get(lockRef);
+      if (latest.exists() && latest.data().lobbyId === lobbyId) transaction.delete(lockRef);
+    });
+    return;
+  }
+  if (lobbySnapshot.data().hostUid === user.uid) {
+    await deleteHostedLobby(lobbyId);
+  } else {
+    await leaveLobby(lobbyId);
+  }
+}
