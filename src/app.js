@@ -113,7 +113,7 @@ function attachRtcData(peerUid,channel,hostSide){
 
 function newPeer(peerUid,hostSide){
  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
- peerConnections.set(peerUid,pc);pendingIce.set(peerUid,[]);
+ peerConnections.set(peerUid,pc);if(!pendingIce.has(peerUid))pendingIce.set(peerUid,[]);
  pc.onicecandidate=e=>{if(e.candidate)signalTo(peerUid,"ice",e.candidate.toJSON()).catch(console.warn);};
  pc.onconnectionstatechange=()=>{if(pc.connectionState==="connected")setNetworkStatus("Joueurs connectés en direct");else if(pc.connectionState==="failed")setNetworkStatus("Connexion directe impossible — réseau restrictif");};
  if(hostSide)attachRtcData(peerUid,pc.createDataChannel("game-state"),true);
@@ -153,7 +153,7 @@ async function onSignal(message){
   await pc.setRemoteDescription(new RTCSessionDescription(s.payload));await addQueuedIce(from,pc);
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signalTo(from,"answer",pc.localDescription.toJSON());return;
  }
- const pc=peerConnections.get(from);if(!pc)return;
+ const pc=peerConnections.get(from);if(!pc){if(s.type==="ice"){const q=pendingIce.get(from)||[];q.push(s.payload);pendingIce.set(from,q);}return;}
  if(s.type==="ice"){if(pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(s.payload));}catch(e){console.warn("ICE ignoré",e);}}else pendingIce.get(from).push(s.payload);}
  else if(s.type==="leave"){pc.close();peerConnections.delete(from);dataChannels.delete(from);}
 }
