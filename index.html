@@ -94,7 +94,7 @@
           <button type="button" data-dir="right" aria-label="Droite">▶</button>
         </div>
       </div>
-      <p class="prototype-note">Prototype de déplacement local : les positions ne sont pas encore synchronisées entre les joueurs. La connexion WebRTC sera ajoutée à l'étape suivante.</p>
+      <p class="prototype-note" id="game-network-status">Connexion multijoueur en préparation…</p>
     </section>
 
     <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
@@ -139,6 +139,7 @@
       <p class="form-note" id="settings-note" role="status"></p>
     </div>
   </dialog>
+  <script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>
