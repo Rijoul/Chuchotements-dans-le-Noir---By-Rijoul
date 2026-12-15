@@ -109,6 +109,37 @@ export async function joinLobby(lobbyId) {
   });
 }
 
+export async function startLobbyGame(lobbyId) {
+  const user = await playerReady;
+  const lobbyRef = doc(db, "lobbies", lobbyId);
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(lobbyRef);
+    if (!snapshot.exists()) throw new Error("Ce salon n'existe plus.");
+
+    const lobby = snapshot.data();
+    if (lobby.hostUid !== user.uid) {
+      throw new Error("Seul l'hôte peut démarrer la partie.");
+    }
+    if (lobby.status !== "waiting") {
+      throw new Error("Cette partie a déjà été démarrée ou fermée.");
+    }
+
+    const playerUids = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
+    if (playerUids.length < 3) {
+      throw new Error("Il faut au minimum 3 joueurs pour démarrer.");
+    }
+    if (playerUids.length > 8) {
+      throw new Error("Le salon dépasse le nombre maximal de joueurs.");
+    }
+
+    transaction.update(lobbyRef, {
+      status: "in_progress",
+      updatedAt: serverTimestamp()
+    });
+  });
+}
+
 export function subscribeToLobby(lobbyId, onChange, onError) {
   return onSnapshot(doc(db, "lobbies", lobbyId), (snapshot) => {
     onChange(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null);
