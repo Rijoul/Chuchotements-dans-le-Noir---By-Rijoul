@@ -1,14 +1,11 @@
 const FIREBASE_API_KEY = "AIzaSyByVHFVzlgJqNOKin5MGuvxh0r_WjAQbWE";
 const FIREBASE_PROJECT_ID = "chuchotements-dans-le-noir";
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
-    }
-  });
+function sendJson(res, status, data) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.end(JSON.stringify(data));
 }
 
 function base64url(value) {
@@ -27,7 +24,6 @@ async function signAblyJwt(apiKey, uid, lobbyId) {
   const keyName = apiKey.slice(0, separator);
   const keySecret = apiKey.slice(separator + 1);
   const now = Math.floor(Date.now() / 1000);
-
   const header = { typ: "JWT", alg: "HS256", kid: keyName };
   const claims = {
     iat: now,
@@ -40,7 +36,6 @@ async function signAblyJwt(apiKey, uid, lobbyId) {
 
   const unsigned = base64url(JSON.stringify(header)) + "." +
     base64url(JSON.stringify(claims));
-
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(keySecret),
@@ -49,11 +44,8 @@ async function signAblyJwt(apiKey, uid, lobbyId) {
     ["sign"]
   );
   const signature = await crypto.subtle.sign(
-    "HMAC",
-    cryptoKey,
-    new TextEncoder().encode(unsigned)
+    "HMAC", cryptoKey, new TextEncoder().encode(unsigned)
   );
-
   return unsigned + "." + base64url(new Uint8Array(signature));
 }
 
@@ -71,73 +63,55 @@ async function verifyFirebaseToken(idToken) {
   return data.users?.[0]?.localId || null;
 }
 
-export default {
-  async fetch(request) {
-    if (request.method !== "POST") {
-      return json({ error: "METHOD_NOT_ALLOWED" }, 405);
-    }
-
-    const origin = request.headers.get("origin");
-    if (origin && origin !== new URL(request.url).origin) {
-      return json({ error: "ORIGIN_NOT_ALLOWED" }, 403);
-    }
-
-    const authorization = request.headers.get("authorization") || "";
-    const match = authorization.match(/^Bearer\s+(.+)$/i);
-    if (!match) return json({ error: "AUTH_REQUIRED" }, 401);
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "INVALID_JSON" }, 400);
-    }
-
-    const lobbyId = typeof body.lobbyId === "string" ? body.lobbyId.trim() : "";
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(lobbyId)) {
-      return json({ error: "INVALID_LOBBY_ID" }, 400);
-    }
-
-    const apiKey = process.env.ABLY_API_KEY;
-    if (!apiKey) return json({ error: "ABLY_SERVER_NOT_CONFIGURED" }, 503);
-
-    try {
-      const idToken = match[1];
-      const uid = await verifyFirebaseToken(idToken);
-      if (!uid) return json({ error: "INVALID_FIREBASE_TOKEN" }, 401);
-
-      const lobbyUrl = "https://firestore.googleapis.com/v1/projects/" +
-        FIREBASE_PROJECT_ID + "/databases/(default)/documents/lobbies/" +
-        encodeURIComponent(lobbyId);
-      const lobbyResponse = await fetch(lobbyUrl, {
-        headers: { Authorization: "Bearer " + idToken }
-      });
-
-      if (!lobbyResponse.ok) {
-        return json({ error: "LOBBY_NOT_ACCESSIBLE" }, 403);
-      }
-
-      const lobbyDocument = await lobbyResponse.json();
-      const fields = lobbyDocument.fields || {};
-      const playerUids = fields.playerUids?.arrayValue?.values || [];
-      const isMember = playerUids.some((item) => item.stringValue === uid);
-      const status = fields.status?.stringValue || "";
-
-      if (!isMember || status !== "in_progress") {
-        return json({ error: "NOT_AN_ACTIVE_LOBBY_MEMBER" }, 403);
-      }
-
-      const token = await signAblyJwt(apiKey, uid, lobbyId);
-      return new Response(token, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "no-store"
-        }
-      });
-    } catch (error) {
-      console.error("Ably token endpoint:", error?.message || "unknown error");
-      return json({ error: "TOKEN_ISSUANCE_FAILED" }, 500);
-    }
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return sendJson(res, 405, { error: "METHOD_NOT_ALLOWED" });
   }
-};
+
+  const authorization = req.headers.authorization || "";
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return sendJson(res, 401, { error: "AUTH_REQUIRED" });
+
+  const lobbyId = typeof req.body?.lobbyId === "string" ? req.body.lobbyId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(lobbyId)) {
+    return sendJson(res, 400, { error: "INVALID_LOBBY_ID" });
+  }
+
+  const apiKey = process.env.ABLY_API_KEY;
+  if (!apiKey) return sendJson(res, 503, { error: "ABLY_SERVER_NOT_CONFIGURED" });
+
+  try {
+    const idToken = match[1];
+    const uid = await verifyFirebaseToken(idToken);
+    if (!uid) return sendJson(res, 401, { error: "INVALID_FIREBASE_TOKEN" });
+
+    const lobbyUrl = "https://firestore.googleapis.com/v1/projects/" +
+      FIREBASE_PROJECT_ID + "/databases/(default)/documents/lobbies/" +
+      encodeURIComponent(lobbyId);
+    const lobbyResponse = await fetch(lobbyUrl, {
+      headers: { Authorization: "Bearer " + idToken }
+    });
+    if (!lobbyResponse.ok) {
+      return sendJson(res, 403, { error: "LOBBY_NOT_ACCESSIBLE" });
+    }
+
+    const lobbyDocument = await lobbyResponse.json();
+    const fields = lobbyDocument.fields || {};
+    const playerUids = fields.playerUids?.arrayValue?.values || [];
+    const isMember = playerUids.some((item) => item.stringValue === uid);
+    const status = fields.status?.stringValue || "";
+    if (!isMember || status !== "in_progress") {
+      return sendJson(res, 403, { error: "NOT_AN_ACTIVE_LOBBY_MEMBER" });
+    }
+
+    const token = await signAblyJwt(apiKey, uid, lobbyId);
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    return res.end(token);
+  } catch (error) {
+    console.error("Ably token endpoint:", error?.message || "unknown error");
+    return sendJson(res, 500, { error: "TOKEN_ISSUANCE_FAILED" });
+  }
+}
