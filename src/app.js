@@ -109,7 +109,6 @@ const gameWalls = [
 ];
 
 const peerConnections = new Map(), dataChannels = new Map(), remotePlayers = new Map(), pendingIce = new Map();
-const hideTimers = new Map();
 let realtimeClient=null, realtimeChannel=null, realtimeUid=null, realtimeLobbyId=null, realtimeLobby=null;
 let readyRetryTimer=null, stateSendTimer=null;
 
@@ -129,7 +128,7 @@ function attachRtcData(peerUid,channel,hostSide){
     const x=Number(s.x),y=Number(s.y),z=Number(s.z),yaw=Number(s.yaw),pitch=Number(s.pitch);
     const b=game3d.world.bounds;
     if(![x,y,z,yaw,pitch].every(Number.isFinite)||x<b.minX+0.4||x>b.maxX-0.4||z<b.minZ+0.4||z>b.maxZ-0.4||y<0.5||y>2.5)return;
-    remotePlayers.set(peerUid,{x,y,z,yaw,pitch,hidden:s.hidden===true,role:peerUid===creatureUid?"creature":"human",lastSeen:Date.now()});
+    remotePlayers.set(peerUid,{x,y,z,yaw,pitch,role:peerUid===creatureUid?"creature":"human",lastSeen:Date.now()});
     game3d.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
    }else{
     const x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
@@ -139,21 +138,16 @@ function attachRtcData(peerUid,channel,hostSide){
    sendSnapshot();
   }else if(hostSide&&packet.type==="world-interaction"){
    const s=packet.state||{};
-   if(typeof s.id==="string" && s.type==="door" && game3d){
+   if(typeof s.id==="string" && ["door","switch"].includes(s.type) && game3d){
     const states=game3d.getWorldState();
     const item=states.find(x=>x.id===s.id);
     if(item && s.type==="door" && typeof s.opened==="boolean") item.opened=s.opened;
     if(item && s.type==="switch" && typeof s.on==="boolean") item.on=s.on;
     game3d.applyWorldState(states);
-    const update=JSON.stringify({type:"world-state",worldState:states});for(const c of dataChannels.values())if(c.readyState==="open")c.send(update);
+    sendSnapshot();
    }
-  }else if(hostSide&&packet.type==="hideout-interaction"){
-   if(typeof packet.hidden==="boolean"){const hidden=packet.hidden,player=remotePlayers.get(peerUid);if(player)player.hidden=hidden;
-    if(hidden){const old=hideTimers.get(peerUid);if(old)clearTimeout(old);hideTimers.set(peerUid,setTimeout(()=>{const current=remotePlayers.get(peerUid);if(current)current.hidden=false;hideTimers.delete(peerUid);game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));broadcastHideState(peerUid,false);},30000));}
-    else{const old=hideTimers.get(peerUid);if(old)clearTimeout(old);hideTimers.delete(peerUid);}game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));broadcastHideState(peerUid,hidden);}
-  }else if(!hostSide&&packet.type==="world-state"){game3d?.applyWorldState?.(packet.worldState);
-  }else if(!hostSide&&packet.type==="hideout-state"){if(packet.uid===realtimeUid)game3d?.setHidden?.(packet.hidden===true);const p=remotePlayers.get(packet.uid);if(p)p.hidden=packet.hidden===true;game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
   }else if(!hostSide&&packet.type==="player-snapshot"){
+   game3d?.applyWorldState?.(packet.worldState);
    if(typeof packet.creatureUid==="string"){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
@@ -164,7 +158,7 @@ function attachRtcData(peerUid,channel,hostSide){
     if(game3d){
      const x=Number(p.x),y=Number(p.y),z=Number(p.z),yaw=Number(p.yaw),pitch=Number(p.pitch);
      if(![x,y,z,yaw,pitch].every(Number.isFinite))continue;
-     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,z,yaw,pitch,hidden:p.hidden===true,role:p.role==="creature"?"creature":"human",lastSeen:Date.now()});
+     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,z,yaw,pitch,role:p.role==="creature"?"creature":"human",lastSeen:Date.now()});
     }else{
      const x=Number(p.x),y=Number(p.y),angle=Number(p.angle);
      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle))continue;
@@ -187,14 +181,12 @@ function newPeer(peerUid,hostSide){
  return pc;
 }
 
-function broadcastHideState(uid,hidden){const packet=JSON.stringify({type:"hideout-state",uid,hidden});for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);}
-function sendWorldState(){if(!game3d)return;const packet=JSON.stringify({type:"world-state",worldState:game3d.getWorldState()});for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);}
 function sendSnapshot(){
  const now=Date.now();
  for(const [uid,p] of remotePlayers){if(now-p.lastSeen>6000){remotePlayers.delete(uid);peerConnections.get(uid)?.close();peerConnections.delete(uid);dataChannels.delete(uid);}}
  const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle};
  const players=[{uid:realtimeUid,...local,role:realtimeUid===creatureUid?"creature":"human"},...[...remotePlayers].map(([uid,p])=>({uid,...p,role:uid===creatureUid?"creature":"human"}))];
- const packet=JSON.stringify({type:"player-snapshot",creatureUid,players});
+ const packet=JSON.stringify({type:"player-snapshot",creatureUid,players,worldState:game3d?.getWorldState?.()||[]});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
 async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
@@ -232,8 +224,6 @@ async function startMultiplayer(lobby){
  await stopMultiplayer();
  if(!window.AblyPubSub?.createClient){setNetworkStatus("Bibliothèque Ably Pub/Sub v3 indisponible");return;}
  const user=await playerReady;realtimeUid=user.uid;realtimeLobbyId=lobby.id;realtimeLobby=lobby;
- const spawns=game3d?.getSpawnAssignments?.(lobby.playerUids||[],creatureUid)||{};
- if(spawns[realtimeUid])game3d?.setPlayerSpawn?.(spawns[realtimeUid]);
  game3d?.setCreatureMode(realtimeUid===creatureUid);
  setNetworkStatus("Connexion au service de signalisation…");
  realtimeClient=window.AblyPubSub.createClient({authCallback:async(_params,callback)=>{
@@ -263,7 +253,6 @@ async function startMultiplayer(lobby){
 }
 
 async function stopMultiplayer(){
- for(const timer of hideTimers.values())clearTimeout(timer);hideTimers.clear();
  if(readyRetryTimer!==null)clearInterval(readyRetryTimer);if(stateSendTimer!==null)clearInterval(stateSendTimer);readyRetryTimer=null;stateSendTimer=null;
  if(realtimeChannel&&realtimeUid){const targets=realtimeLobby?.hostUid===realtimeUid?[...peerConnections.keys()]:(realtimeLobby?.hostUid?[realtimeLobby.hostUid]:[]);await Promise.allSettled(targets.map(uid=>signalTo(uid,"leave")));}
  for(const pc of peerConnections.values())pc.close();peerConnections.clear();dataChannels.clear();pendingIce.clear();remotePlayers.clear();
@@ -352,21 +341,22 @@ function stopGameScreen(){
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
 function performWorldInteraction(){
-  if(!game3d)return;
-  const result=game3d.interact();
-  if(result.ok&&result.type==="door"){
-   if(realtimeLobby?.hostUid===realtimeUid)sendWorldState();
-   else{const hostChannel=dataChannels.get(realtimeLobby?.hostUid);if(hostChannel?.readyState==="open")hostChannel.send(JSON.stringify({type:"world-interaction",state:{id:result.id,type:result.type,...result.state}}));}
-  }else if(result.ok&&result.type==="hideout"){
-   const hidden=result.hidden===true;
-   if(realtimeLobby?.hostUid===realtimeUid){
-    if(hidden){const old=hideTimers.get(realtimeUid);if(old)clearTimeout(old);hideTimers.set(realtimeUid,setTimeout(()=>{game3d?.setHidden(false);hideTimers.delete(realtimeUid);broadcastHideState(realtimeUid,false);},30000));}
-    else{const old=hideTimers.get(realtimeUid);if(old)clearTimeout(old);hideTimers.delete(realtimeUid);}
-    broadcastHideState(realtimeUid,hidden);
-   }else{const hostChannel=dataChannels.get(realtimeLobby?.hostUid);if(hostChannel?.readyState==="open")hostChannel.send(JSON.stringify({type:"hideout-interaction",hidden}));}
+ if(!game3d)return;
+ const result=game3d.interact();
+ if(result.ok && ["door","switch"].includes(result.type)){
+  if(realtimeLobby?.hostUid===realtimeUid){
+   sendSnapshot();
+  }else{
+   const hostChannel=dataChannels.get(realtimeLobby?.hostUid);
+   if(hostChannel?.readyState==="open")hostChannel.send(JSON.stringify({
+    type:"world-interaction",
+    state:{id:result.id,type:result.type,...result.state}
+   }));
   }
-  const hint=document.querySelector("#game-hint");if(hint)hint.textContent=result.message||"Rien à portée de main.";
  }
+ const hint=document.querySelector("#game-hint");
+ if(hint)hint.textContent=result.message||"Rien à portée de main.";
+}
 window.addEventListener("keydown",event=>{
  if(event.code==="KeyE"&&!gameScreen.hidden){event.preventDefault();performWorldInteraction();}
 });
