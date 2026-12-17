@@ -402,27 +402,6 @@ function stopGameScreen(){
  gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
-function performWorldInteraction(){
- if(!game3d)return;
- const result=game3d.interact();
- if(result.ok && ["door","switch"].includes(result.type)){
-  if(realtimeLobby?.hostUid===realtimeUid){
-   sendSnapshot();
-  }else{
-   const hostChannel=dataChannels.get(realtimeLobby?.hostUid);
-   if(hostChannel?.readyState==="open")hostChannel.send(JSON.stringify({
-    type:"world-interaction",
-    state:{id:result.id,type:result.type,...result.state}
-   }));
-  }
- }
- const hint=document.querySelector("#game-hint");
- if(hint)hint.textContent=result.message||"Rien à portée de main.";
-}
-window.addEventListener("keydown",event=>{
- if(event.code==="KeyE"&&!gameScreen.hidden){event.preventDefault();performWorldInteraction();}
-});
-document.querySelector("#interact-button")?.addEventListener("click",performWorldInteraction);
 
 creatureEchoButton?.addEventListener("click",()=>{
  if(!game3d||realtimeUid!==creatureUid||!game3d.emitEcho())return;
