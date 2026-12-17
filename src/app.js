@@ -318,6 +318,8 @@ async function startMultiplayer(lobby){
  await stopMultiplayer();
  if(!window.AblyPubSub?.createClient){setNetworkStatus("Bibliothèque Ably Pub/Sub v3 indisponible");return;}
  const user=await playerReady;realtimeUid=user.uid;realtimeLobbyId=lobby.id;realtimeLobby=lobby;
+ const spawnAssignments=game3d?.getSpawnAssignments?.(lobby.playerUids||[],creatureUid);
+ if(spawnAssignments?.[realtimeUid])game3d.setPlayerSpawn(spawnAssignments[realtimeUid]);
  game3d?.setCreatureMode(realtimeUid===creatureUid);
  updateCreatureControls();
  setNetworkStatus("Connexion au service de signalisation…");
