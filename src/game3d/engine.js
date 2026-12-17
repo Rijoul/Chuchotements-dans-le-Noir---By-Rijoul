@@ -44,6 +44,18 @@ export function createLabyrinthGame3D(container, options = {}) {
   const acousticVision = createAcousticVision(scene, camera, renderer, container, world);
   const soundRaycaster = new THREE.Raycaster();
   const soundDirection = new THREE.Vector3();
+  const interactRaycaster=new THREE.Raycaster();
+  const interactPointer=new THREE.Vector2();
+  let interactListener=()=>{};
+  const onWorldPointerDown=(event)=>{
+    if(event.button!==undefined&&event.button!==0)return;
+    const rect=renderer.domElement.getBoundingClientRect();
+    interactPointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
+    interactRaycaster.setFromCamera(interactPointer,camera);
+    const hits=interactRaycaster.intersectObject(world.keypad,false);
+    if(hits.length&&hits[0].distance<=2.8)interactListener();
+  };
+  renderer.domElement.addEventListener("pointerdown",onWorldPointerDown);
   function getSoundOcclusion(from, to) {
     soundDirection.set(to.x-from.x, (to.y??1.5)-(from.y??1.5), to.z-from.z);
     const distance=soundDirection.length(); if(distance<0.01)return 1;
@@ -162,6 +174,8 @@ export function createLabyrinthGame3D(container, options = {}) {
     setPlayerDisabled(enabled){controls.setDisabled(enabled);},
     getExitPosition(){return world.getExitPosition();},
     getCodeBoardPosition(){return world.getCodeBoardPosition();},
+    getKeypadPosition(){return world.getKeypadPosition();},
+    setInteractListener(callback){interactListener=typeof callback==="function"?callback:()=>{};},
     setExitUnlocked(value){world.setExitUnlocked(value);},
     getSpawnAssignments,
     setCreatureMode,
@@ -175,6 +189,7 @@ export function createLabyrinthGame3D(container, options = {}) {
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       window.removeEventListener("orientationchange", resize);
+      renderer.domElement.removeEventListener("pointerdown",onWorldPointerDown);
       controls.dispose();
       for (const character of remoteCharacters.values()) character.dispose();
       remoteCharacters.clear();
