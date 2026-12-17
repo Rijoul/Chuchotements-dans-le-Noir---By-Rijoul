@@ -292,9 +292,8 @@ export async function prepareAccountReset() {
     });
     return;
   }
-  if (lobbySnapshot.data().hostUid === user.uid) {
-    await deleteHostedLobby(lobbyId);
-  } else {
-    await leaveLobby(lobbyId);
-  }
+  // Utilise la même sortie sécurisée pour l'hôte et les invités.
+  // L'hôte ferme le salon (au lieu de le supprimer directement),
+  // ce qui respecte les règles Firestore même si la partie a commencé.
+  await leaveLobby(lobbyId);
 }
