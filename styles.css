@@ -1747,3 +1747,44 @@ body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allow
   }
   .prototype-note{display:none!important}
 }
+
+
+/* Indication contextuelle de la touche E, visible uniquement sur ordinateur. */
+.desktop-interact-hint{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:40px;
+  padding:7px 12px;
+  border:1px solid rgba(226,210,177,.34);
+  border-radius:999px;
+  background:linear-gradient(135deg,rgba(45,37,25,.92),rgba(17,20,16,.94));
+  color:#e9dfcb;
+  box-shadow:0 5px 18px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.07);
+  font:700 9px "DM Mono",monospace;
+  letter-spacing:.09em;
+  white-space:nowrap;
+  animation:interact-hint-appear .18s ease-out;
+}
+.desktop-interact-hint[hidden]{display:none!important}
+.desktop-interact-hint kbd{
+  min-width:27px;
+  height:27px;
+  padding:0 7px;
+  border:1px solid rgba(241,218,180,.72);
+  border-radius:8px;
+  background:linear-gradient(180deg,#ead8b9,#b9976b);
+  color:#241b11;
+  font:900 13px "DM Mono",monospace;
+  box-shadow:0 2px 0 #806344;
+}
+.desktop-interact-hint span{opacity:.94}
+@keyframes interact-hint-appear{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px),(hover:none) and (pointer:coarse){
+  .desktop-interact-hint{display:none!important}
+}
+@media(min-width:701px){
+  .game-objective-hud{gap:10px}
+  .desktop-interact-hint{margin-left:2px}
+}
