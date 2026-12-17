@@ -62,6 +62,7 @@ export function createLabyrinthGame3D(container) {
     for (const [uid, character] of remoteCharacters) {
       if (!active.has(uid)) { character.dispose(); remoteCharacters.delete(uid); }
     }
+    acousticVision.updateSources(players);
   }
 
   let creatureMode=false;
