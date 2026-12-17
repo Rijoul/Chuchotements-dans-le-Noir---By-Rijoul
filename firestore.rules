@@ -23,6 +23,16 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
+    // Protection côté serveur : bloque aussi les écritures directes
+    // qui contourneraient la validation JavaScript du site.
+    function validPseudo(value) {
+      return value is string
+        && value.size() >= 2
+        && value.size() <= 20
+        && value.matches('^[\\p{L}\\p{N} _.-]+$')
+        && !value.matches('(?i).*(merde|putain|put1|pute|connard|connasse|encule|enculer|enculee|salope|salaud|fdp|ntm|niquer|batard|bordel|conasse|fuck|fucker|fucking|shit|bitch|asshole|bastard|motherfucker|cunt|dickhead|whore|slut|nigger|faggot|dumbass|piss).*');
+    }
+
     // =========================================================
     // SALONS : CREATION
     // =========================================================
@@ -43,9 +53,7 @@ service cloud.firestore {
           'updatedAt'
         ])
         && request.resource.data.hostUid == request.auth.uid
-        && request.resource.data.hostName is string
-        && request.resource.data.hostName.size() > 0
-        && request.resource.data.hostName.size() <= 20
+        && validPseudo(request.resource.data.hostName)
         && request.resource.data.visibility in ['public', 'private']
         && request.resource.data.status == 'waiting'
         && request.resource.data.playerCount == 1
@@ -55,9 +63,7 @@ service cloud.firestore {
         && request.resource.data.playerUids[0] == request.auth.uid
         && request.resource.data.playerNames is map
         && request.resource.data.playerNames.keys().hasOnly([request.auth.uid])
-        && request.resource.data.playerNames[request.auth.uid] is string
-        && request.resource.data.playerNames[request.auth.uid].size() >= 2
-        && request.resource.data.playerNames[request.auth.uid].size() <= 20
+        && validPseudo(request.resource.data.playerNames[request.auth.uid])
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -80,9 +86,7 @@ service cloud.firestore {
         && request.resource.data.playerUids.size() <= 8
         && request.resource.data.playerUids.hasAll(resource.data.playerUids)
         && request.resource.data.playerNames is map
-        && request.resource.data.playerNames[request.auth.uid] is string
-        && request.resource.data.playerNames[request.auth.uid].size() >= 2
-        && request.resource.data.playerNames[request.auth.uid].size() <= 20
+        && validPseudo(request.resource.data.playerNames[request.auth.uid])
         && request.resource.data.playerNames.diff(resource.data.get('playerNames', {})).affectedKeys().hasOnly([request.auth.uid])
         && request.resource.data.playerCount == request.resource.data.playerUids.size()
         && sameLobbyIdentity()
@@ -158,89 +162,6 @@ service cloud.firestore {
           )
         );
     }
-    match /lobbies/{lobbyId} {
-      // Un salon privé est accessible uniquement si son code est connu.
-      allow get: if signedIn()
-        && resource.data.visibility in ['public', 'private'];
-
-      allow list: if signedIn()
-        && resource.data.visibility == 'public';
-
-      allow create: if validLobbyCreate();
-
-      allow update: if validJoin()
-        || validGuestLeave()
-        || validHostStatusUpdate();
-
-      allow delete: if isHost()
-        && resource.data.status == 'waiting';
-    }
-
-    // =========================================================
-    // VERROUS : UN SEUL SALON PAR JOUEUR
-    // =========================================================
-
-    match /playerRooms/{uid} {
-      // Chaque joueur ne peut consulter que son propre verrou.
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list: if false;
-
-      // Le verrou ne peut être créé que si le joueur figure dans
-      // le salon correspondant après la transaction Firestore.
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['lobbyId', 'createdAt'])
-        && request.resource.data.lobbyId is string
-        && request.resource.data.createdAt == request.time
-        && existsAfter(
-          /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
-        )
-        && getAfter(
-          /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
-        ).data.playerUids is list
-        && uid in getAfter(
-          /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
-        ).data.playerUids;
-
-      // Le joueur peut libérer son verrou uniquement si, après
-      // la transaction, il a quitté le salon, ou si le salon est fermé/supprimé.
-      allow delete: if signedIn()
-        && request.auth.uid == uid
-        && (
-          !existsAfter(
-            /databases/$(database)/documents/lobbies/$(resource.data.lobbyId)
-          )
-          ||
-          !(
-            uid in getAfter(
-              /databases/$(database)/documents/lobbies/$(resource.data.lobbyId)
-            ).data.playerUids
-          )
-          ||
-          getAfter(
-            /databases/$(database)/documents/lobbies/$(resource.data.lobbyId)
-          ).data.status == 'closed'
-        );
-
-      allow update: if false;
-    }
-
-    // Tout autre document est interdit par défaut.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-})
-          )
-          ||
-          (
-            request.resource.data.status in ['closed', 'finished']
-            && resource.data.status in ['waiting', 'in_progress']
-            && request.resource.data.get('creatureUid', null)
-              == resource.data.get('creatureUid', null)
-          )
-        );
-    }
 
     match /lobbies/{lobbyId} {
       // Un salon privé est accessible uniquement si son code est connu.
@@ -265,12 +186,9 @@ service cloud.firestore {
     // =========================================================
 
     match /playerRooms/{uid} {
-      // Chaque joueur ne peut consulter que son propre verrou.
       allow get: if signedIn() && request.auth.uid == uid;
       allow list: if false;
 
-      // Le verrou ne peut être créé que si le joueur figure dans
-      // le salon correspondant après la transaction Firestore.
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['lobbyId', 'createdAt'])
@@ -286,8 +204,6 @@ service cloud.firestore {
           /databases/$(database)/documents/lobbies/$(request.resource.data.lobbyId)
         ).data.playerUids;
 
-      // Le joueur peut libérer son verrou uniquement si, après
-      // la transaction, il a quitté le salon, ou si le salon est fermé/supprimé.
       allow delete: if signedIn()
         && request.auth.uid == uid
         && (
