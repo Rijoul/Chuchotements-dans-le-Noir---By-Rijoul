@@ -2,164 +2,246 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
 export function createAcousticVision(scene, camera, renderer, container, world) {
   const sources = new Map();
-  const ringGeometry = new THREE.TorusGeometry(0.34, 0.035, 6, 28);
-  const coreGeometry = new THREE.SphereGeometry(0.12, 10, 8);
-  const ringMaterial = new THREE.MeshBasicMaterial({ color: 0xb9d9ff, transparent: true, opacity: 0, depthWrite: false, depthTest: false });
-  const coreMaterial = new THREE.MeshBasicMaterial({ color: 0xd8eaff, transparent: true, opacity: 0, depthWrite: false, depthTest: false });
-  const localRing = new THREE.Mesh(ringGeometry, ringMaterial.clone());
-  localRing.rotation.x = -Math.PI / 2;
-  localRing.renderOrder = 20;
-  scene.add(localRing);
-  const footLight = new THREE.PointLight(0xa9d2ff, 0, 8, 2);
-  camera.add(footLight);
   const hud = document.createElement("div");
   hud.className = "creature-acoustic-hud";
   hud.hidden = true;
-  hud.innerHTML = '<span class="acoustic-hud-label">ÉCOUTE ACTIVE</span><strong class="acoustic-hud-direction">SILENCE</strong><span class="acoustic-hud-detail">Attendez un bruit…</span>';
+  hud.innerHTML = '<span class="acoustic-hud-label">VISION ACOUSTIQUE</span><strong class="acoustic-hud-direction">SILENCE</strong><span class="acoustic-hud-detail">Le monde est invisible…</span>';
   container.appendChild(hud);
   const hudDirection = hud.querySelector(".acoustic-hud-direction");
   const hudDetail = hud.querySelector(".acoustic-hud-detail");
-  let enabled = false, echoUntil = 0, localPulseKind = "step", footLightUntil = 0;
-  const forward = new THREE.Vector3(), toSource = new THREE.Vector3();
-  const raycaster = new THREE.Raycaster();
 
-  function makeSource(uid) {
-    const group = new THREE.Group();
-    const ring = new THREE.Mesh(ringGeometry, ringMaterial.clone());
-    ring.rotation.x = -Math.PI / 2;
-    ring.renderOrder = 20;
-    const core = new THREE.Mesh(coreGeometry, coreMaterial.clone());
-    core.renderOrder = 21;
-    core.position.y = 0.22;
-    group.add(ring, core);
-    scene.add(group);
-    return { uid, group, ring, core, pulseAt: 0, lastStepAt: 0 };
-  }
+  // Un nuage de points est recalculé sur les surfaces réellement visibles.
+  // Les points épousent ainsi les murs, le sol, le plafond et les objets au lieu
+  // d'afficher des icônes flottantes à la position des joueurs.
+  const mobile = window.matchMedia("(pointer: coarse)").matches;
+  const columns = mobile ? 22 : 34;
+  const rows = mobile ? 14 : 21;
+  const count = columns * rows;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setDrawRange(0, 0);
+  const material = new THREE.PointsMaterial({
+    size: mobile ? 0.105 : 0.085,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.96,
+    depthWrite: false,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending
+  });
+  const surfaceReveal = new THREE.Points(geometry, material);
+  surfaceReveal.frustumCulled = false;
+  surfaceReveal.renderOrder = 30;
+  surfaceReveal.userData.acousticEffect = true;
+  scene.add(surfaceReveal);
+
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const forward = new THREE.Vector3();
+  const toSource = new THREE.Vector3();
+  const cameraOrigin = new THREE.Vector3();
+  const colorBlue = new THREE.Color(0x77dfff);
+  const colorRed = new THREE.Color(0xff2638);
+  const colorDark = new THREE.Color(0x173b4c);
+  let enabled = false;
+  let echoAt = -Infinity;
+  let localStepAt = -Infinity;
+  let lastHudAt = 0;
+
   function updateSources(players) {
     if (!Array.isArray(players)) return;
-    const active = new Set(), now = performance.now();
+    const active = new Set();
+    const now = performance.now();
     for (const player of players) {
       if (!player?.uid || player.uid === "local" || player.hidden === true) continue;
       const x = Number(player.x), z = Number(player.z);
       if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
       active.add(player.uid);
       let source = sources.get(player.uid);
-      if (!source) { source = makeSource(player.uid); sources.set(player.uid, source); }
-      source.group.position.set(x, 0.08, z);
-      if (player.moving === true && now - source.lastStepAt > (player.sprinting ? 310 : 485)) {
+      if (!source) {
+        source = { uid: player.uid, position: new THREE.Vector3(), pulseAt: -Infinity, lastStepAt: 0, loudness: 1 };
+        sources.set(player.uid, source);
+      }
+      source.position.set(x, Number.isFinite(Number(player.y)) ? Number(player.y) : 1.65, z);
+      if (player.moving === true && now - source.lastStepAt > (player.sprinting ? 300 : 470)) {
         source.pulseAt = now;
         source.lastStepAt = now;
+        source.loudness = player.sprinting ? 1 : 0.72;
       }
     }
-    for (const [uid, source] of sources) {
-      if (!active.has(uid)) {
-        scene.remove(source.group);
-        source.ring.material.dispose();
-        source.core.material.dispose();
-        sources.delete(uid);
-      }
-    }
+    for (const [uid] of sources) if (!active.has(uid)) sources.delete(uid);
   }
+
   function setEnabled(value) {
     enabled = Boolean(value);
     renderer.domElement.classList.toggle("creature-vision", enabled);
     container.classList.toggle("creature-vision-active", enabled);
     hud.hidden = !enabled;
-    if (!enabled) {
-      footLight.intensity = 0;
-      for (const source of sources.values()) source.group.visible = false;
-    }
+    surfaceReveal.visible = enabled;
+    if (!enabled) geometry.setDrawRange(0, 0);
   }
+
   function emitFootstep() {
-    if (!enabled) return;
-    footLightUntil = performance.now() + 190;
-    footLight.intensity = 1.65;
+    if (enabled) localStepAt = performance.now();
   }
+
   function emitEcho() {
     if (!enabled) return false;
-    echoUntil = performance.now() + 3200;
-    localPulseKind = "echo";
-    localRing.visible = true;
-    localRing.position.set(camera.position.x, 0.09, camera.position.z);
-    localRing.material.opacity = 0.9;
+    echoAt = performance.now();
     return true;
   }
+
+  function getSurfaceMeshes() {
+    // Les meshes statiques du décor sont des enfants directs de la scène.
+    // Les avatars distants et les effets acoustiques sont dans des groupes ou exclus.
+    return scene.children.filter(object =>
+      object.isMesh && object !== surfaceReveal &&
+      object.userData.acousticEffect !== true &&
+      object.visible !== false
+    );
+  }
+
   function update(now) {
     if (!enabled) return;
+    camera.updateMatrixWorld(true);
     camera.getWorldDirection(forward);
-    forward.y = 0;
     forward.normalize();
-    const echoActive = now < echoUntil;
-    let nearest = null, nearestScore = 0;
-    for (const source of sources.values()) {
-      toSource.set(source.group.position.x - camera.position.x, 0, source.group.position.z - camera.position.z);
-      const distance = toSource.length();
-      if (distance < 0.01) continue;
-      toSource.normalize();
-      const facing = THREE.MathUtils.clamp((forward.dot(toSource) + 1) * 0.5, 0, 1);
-      const orientationGain = 0.2 + facing * 0.8;
-      const distanceGain = Math.pow(Math.max(0, 1 - distance / 38), 1.55);
-      raycaster.set(camera.position, toSource);
-      raycaster.far = Math.max(0, distance - 0.35);
-      const occluded = world.wallMeshes?.length && raycaster.intersectObjects(world.wallMeshes, false).length > 0;
-      const wallGain = occluded ? 0.48 : 1;
-      const age = now - source.pulseAt;
-      const stepGain = age >= 0 && age < 720 ? (1 - age / 720) * 0.62 : 0;
-      const echoGain = echoActive ? distanceGain * orientationGain * 0.95 : 0;
-      const strength = Math.max(stepGain * Math.max(0.12, 1 - distance / 17), echoGain) * wallGain;
-      source.group.visible = strength > 0.025;
-      if (!source.group.visible) continue;
-      const pulseScale = stepGain > echoGain ? 0.7 + (age / 720) * 2.8 : 1.15 + (1 - distanceGain) * 1.4;
-      source.ring.scale.setScalar(pulseScale);
-      source.ring.material.opacity = Math.min(0.92, strength * 1.12);
-      source.core.material.opacity = Math.min(0.95, strength * 1.3);
-      source.core.scale.setScalar(0.55 + strength * 1.6);
-      if (strength > nearestScore) {
-        nearestScore = strength;
-        const right = new THREE.Vector3().crossVectors(forward, toSource).y;
-        nearest = { distance, relative: Math.atan2(right, forward.dot(toSource)), strength };
+    camera.getWorldPosition(cameraOrigin);
+
+    const echoAge = now - echoAt;
+    const echoActive = echoAge >= 0 && echoAge < 2850;
+    const echoProgress = echoActive ? echoAge / 2850 : 0;
+    const echoRadius = echoProgress * 42;
+    const stepAge = now - localStepAt;
+    const localStepActive = stepAge >= 0 && stepAge < 760;
+    const stepRadius = stepAge * 0.021;
+
+    const meshes = getSurfaceMeshes();
+    let used = 0;
+    let best = null;
+    let bestStrength = 0;
+    let minDistance = Infinity;
+
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const index = row * columns + column;
+        ndc.set(
+          (column / Math.max(1, columns - 1)) * 1.92 - 0.96,
+          0.94 - (row / Math.max(1, rows - 1)) * 1.88
+        );
+        raycaster.setFromCamera(ndc, camera);
+        raycaster.far = 48;
+        const hits = raycaster.intersectObjects(meshes, false);
+        if (!hits.length) continue;
+        const hit = hits[0];
+        const point = hit.point;
+        const surfaceDistance = cameraOrigin.distanceTo(point);
+        let strength = 0;
+        let revealColor = colorBlue;
+        let sourceForPoint = null;
+
+        // Les pas de la créature font apparaître une couronne sonore locale.
+        if (localStepActive) {
+          const waveGap = Math.abs(surfaceDistance - stepRadius);
+          const localStrength = Math.max(0, 1 - waveGap / 2.4) * (1 - stepAge / 760) * 0.7;
+          if (localStrength > strength) { strength = localStrength; revealColor = colorBlue; }
+        }
+
+        // L'écho révèle uniquement les surfaces qui sont dans le champ de vision.
+        // La couronne se propage sur les reliefs réellement intersectés par les rayons.
+        if (echoActive) {
+          const waveGap = Math.abs(surfaceDistance - echoRadius);
+          const echoStrength = Math.max(0, 1 - waveGap / 3.2) * (1 - echoProgress * 0.62);
+          if (echoStrength > strength) { strength = echoStrength; revealColor = colorBlue; }
+        }
+
+        // Les bruits des humains apparaissent en rouge, seulement s'ils sont
+        // devant la créature et si leur onde sonore a atteint la surface observée.
+        for (const source of sources.values()) {
+          const age = now - source.pulseAt;
+          if (age < 0 || age > 1050) continue;
+          toSource.subVectors(source.position, cameraOrigin);
+          const distance = toSource.length();
+          if (distance > 32 || distance < 0.01) continue;
+          const facing = forward.dot(toSource.normalize());
+          if (facing < 0.18) continue;
+          const pointDistance = point.distanceTo(source.position);
+          const waveRadius = age * (source.loudness > 0.9 ? 0.026 : 0.021);
+          const waveGap = Math.abs(pointDistance - waveRadius);
+          const waveStrength = Math.max(0, 1 - waveGap / 2.8);
+          const distanceGain = Math.max(0, 1 - distance / 36);
+          const orientationGain = THREE.MathUtils.clamp((facing - 0.18) / 0.82, 0, 1);
+          const redStrength = waveStrength * distanceGain * orientationGain *
+            (1 - age / 1250) * source.loudness;
+          if (redStrength > strength) {
+            strength = redStrength;
+            revealColor = colorRed;
+            sourceForPoint = { source, distance, strength: redStrength };
+          }
+        }
+
+        if (strength < 0.055) continue;
+        const p = used * 3;
+        positions[p] = point.x;
+        positions[p + 1] = point.y;
+        positions[p + 2] = point.z;
+        const glow = revealColor === colorRed ? revealColor : colorBlue;
+        const finalColor = glow.clone().lerp(colorDark, 1 - Math.min(1, strength));
+        colors[p] = finalColor.r;
+        colors[p + 1] = finalColor.g;
+        colors[p + 2] = finalColor.b;
+        used++;
+
+        if (sourceForPoint && sourceForPoint.strength > bestStrength) {
+          bestStrength = sourceForPoint.strength;
+          best = sourceForPoint;
+        }
       }
     }
-    if (localPulseKind === "echo" && echoActive) {
-      const progress = 1 - Math.max(0, echoUntil - now) / 3200;
-      localRing.visible = true;
-      localRing.position.set(camera.position.x, 0.09, camera.position.z);
-      localRing.scale.setScalar(0.7 + progress * 18);
-      localRing.material.opacity = Math.max(0, (1 - progress) * 0.72);
-    } else localRing.visible = false;
-    if (now > footLightUntil) footLight.intensity = Math.max(0, footLight.intensity - 0.18);
-    if (nearest && nearestScore > 0.06) {
-      const arrows = ["↑","↗","→","↘","↓","↙","←","↖"];
-      const index = (Math.round(nearest.relative / (Math.PI / 4)) + 8) % 8;
-      hudDirection.textContent = "ÉCHO " + arrows[index];
-      hudDetail.textContent = Math.round(nearest.distance) + " m · intensité " + Math.round(nearest.strength * 100) + "%";
-      hud.style.opacity = String(Math.min(1, 0.35 + nearest.strength));
-    } else if (echoActive) {
-      hudDirection.textContent = "ÉCHO EN COURS";
-      hudDetail.textContent = "Aucun bruit détecté à proximité";
-      hud.style.opacity = "0.72";
-    } else {
-      hudDirection.textContent = "SILENCE";
-      hudDetail.textContent = "Vos pas révèlent seulement les environs proches";
-      hud.style.opacity = "0.58";
+
+    geometry.attributes.position.needsUpdate = true;
+    geometry.attributes.color.needsUpdate = true;
+    geometry.setDrawRange(0, used);
+
+    if (now - lastHudAt > 100) {
+      lastHudAt = now;
+      if (best) {
+        const direction = new THREE.Vector3().subVectors(best.source.position, cameraOrigin).normalize();
+        const right = new THREE.Vector3().crossVectors(forward, direction).y;
+        const angle = Math.atan2(right, forward.dot(direction));
+        const arrows = ["↑","↗","→","↘","↓","↙","←","↖"];
+        const arrow = arrows[(Math.round(angle / (Math.PI / 4)) + 8) % 8];
+        hudDirection.textContent = "BRUIT " + arrow;
+        hudDetail.textContent = Math.round(best.distance) + " m · signal rouge";
+        hud.style.borderColor = "#ff344c99";
+        hud.style.textShadow = "0 0 12px #ff263888";
+      } else if (echoActive) {
+        hudDirection.textContent = "ÉCHO EN PROPAGATION";
+        hudDetail.textContent = "Les surfaces visibles se révèlent en bleu";
+        hud.style.borderColor = "#77dfff88";
+        hud.style.textShadow = "0 0 12px #77dfff88";
+      } else if (localStepActive) {
+        hudDirection.textContent = "VOS PAS";
+        hudDetail.textContent = "Onde sonore locale";
+      } else {
+        hudDirection.textContent = "SILENCE";
+        hudDetail.textContent = "Décor invisible · utilisez l'écho";
+        hud.style.borderColor = "#9fc5e966";
+        hud.style.textShadow = "0 0 12px #8fcaff88";
+      }
     }
   }
+
   function dispose() {
-    for (const source of sources.values()) {
-      scene.remove(source.group);
-      source.ring.material.dispose();
-      source.core.material.dispose();
-    }
-    sources.clear();
-    scene.remove(localRing);
-    camera.remove(footLight);
-    footLight.dispose();
-    localRing.material.dispose();
-    ringMaterial.dispose();
-    coreMaterial.dispose();
-    ringGeometry.dispose();
-    coreGeometry.dispose();
+    scene.remove(surfaceReveal);
+    geometry.dispose();
+    material.dispose();
     hud.remove();
+    sources.clear();
   }
+
   return { setEnabled, updateSources, emitFootstep, emitEcho, update, dispose };
 }
