@@ -38,6 +38,9 @@ const wakeButton=document.querySelector("#wake-player");
 const codeEntry=document.querySelector("#exit-code-entry");
 const codeInput=document.querySelector("#exit-code-input");
 const codeSubmit=document.querySelector("#submit-exit-code");
+const codeClose=document.querySelector("#close-exit-code");
+const keypadInteractButton=document.querySelector("#use-exit-keypad");
+let codePanelOpen=false;
 let game3d = null;
 let flashlightEnabled = true;
 const gamePlayerCount = document.querySelector("#game-player-count");
@@ -185,6 +188,15 @@ function gameDistance(a,b){return a&&b?Math.hypot(Number(a.x)-Number(b.x),Number
 function currentLocalState(){return game3d?.getPlayerState()||null;}
 function allGamePlayers(){const local=currentLocalState();return [{uid:realtimeUid,...(local||{}),role:realtimeUid===creatureUid?"creature":"human",...(gameConditions.get(realtimeUid)||{})},...[...remotePlayers].map(([uid,p])=>({uid,...p,role:uid===creatureUid?"creature":"human",...(gameConditions.get(uid)||{})}))];}
 function sendGameAction(action,targetUid,payload={}){if(!realtimeUid||!targetUid)return;const packet={type:"game-action",action,targetUid,...payload};if(realtimeLobby?.hostUid===realtimeUid){handleHostGameAction(realtimeUid,packet);}else{const c=dataChannels.get(realtimeLobby?.hostUid);if(c?.readyState==="open")c.send(JSON.stringify(packet));}}
+function openExitCodePanel(){
+ if(!game3d||exitUnlocked||realtimeUid===creatureUid)return;
+ const local=allGamePlayers().find(p=>p.uid===realtimeUid);
+ if(gameDistance(local,game3d.getKeypadPosition())>2.8)return;
+ codePanelOpen=true;
+ refreshGameHud();
+ codeInput?.focus();
+}
+function closeExitCodePanel(){codePanelOpen=false;refreshGameHud();}
 function refreshGameHud(){
  if(!game3d||gameScreen.hidden)return;
  const players=allGamePlayers(),local=players.find(p=>p.uid===realtimeUid),isCreature=realtimeUid===creatureUid;
@@ -192,10 +204,15 @@ function refreshGameHud(){
  const nearTarget=target&&gameDistance(local,target)<=2.0;
  const sleeping=players.filter(p=>p.sleeping&&!p.eliminated).sort((a,b)=>gameDistance(local,a)-gameDistance(local,b))[0];
  const nearSleeping=sleeping&&gameDistance(local,sleeping)<=2.0;
- if(sleepButton){sleepButton.hidden=!(isCreature&&nearTarget&&!nearTarget.sleeping&&!gameWinner);sleepButton.onclick=()=>sendGameAction("sleep",target.uid);}
- if(wakeButton){wakeButton.hidden=!( !isCreature&&nearSleeping&&!gameWinner);wakeButton.onclick=()=>sendGameAction("wake",sleeping.uid);}
- const exit=game3d.getExitPosition(),nearExit=gameDistance(local,exit)<=2.7;
- if(codeEntry)codeEntry.hidden=!(nearExit&&!exitUnlocked&&local?.role!=="creature"&&!local?.eliminated&&!gameWinner);
+ const canSleep=Boolean(isCreature&&nearTarget&&!nearTarget.sleeping&&!gameWinner);
+ const canWake=Boolean(!isCreature&&nearSleeping&&!gameWinner);
+ if(sleepButton){sleepButton.hidden=!canSleep;sleepButton.onclick=()=>{if(target)sendGameAction("sleep",target.uid);};}
+ if(wakeButton){wakeButton.hidden=!canWake;wakeButton.onclick=()=>{if(sleeping)sendGameAction("wake",sleeping.uid);};}
+ const keypad=game3d.getKeypadPosition();
+ const nearKeypad=gameDistance(local,keypad)<=2.8;
+ const canUseKeypad=Boolean(nearKeypad&&!exitUnlocked&&!isCreature&&!local?.eliminated&&!gameWinner);
+ if(keypadInteractButton){keypadInteractButton.hidden=!(canUseKeypad&&!codePanelOpen);keypadInteractButton.onclick=openExitCodePanel;}
+ if(codeEntry)codeEntry.hidden=!(canUseKeypad&&codePanelOpen);
  if(objectiveStatus)objectiveStatus.textContent=gameWinner?(gameWinner===realtimeUid?"VOUS AVEZ GAGNÉ !":"LA PARTIE EST TERMINÉE"):(exitUnlocked?"La sortie est ouverte : rejoignez la porte !":"Trouvez le panneau qui révèle le code, puis rejoignez la sortie.");
  if(conditionStatus){const c=gameConditions.get(realtimeUid)||{};conditionStatus.textContent=c.eliminated?"ÉLIMINÉ":c.sleeping?"ENDORMI — "+Math.max(0,Math.ceil((c.wakeAt-Date.now())/1000))+" s":"";}
  const disabled=Boolean(local?.sleeping||local?.eliminated||gameWinner);
@@ -423,6 +440,8 @@ async function showGameScreen(lobby){
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
   game3d.setExitUnlocked(false);
+  codePanelOpen=false;
+  game3d.setInteractListener(openExitCodePanel);
   game3d.setMovementListener((moving,timestamp)=>updateFootsteps(timestamp,moving));
   updateCreatureControls();
   setNetworkStatus("Labyrinthe 3D actif — commandes tactiles disponibles sur mobile.");
@@ -472,7 +491,11 @@ fullscreenToggle?.addEventListener("click",async()=>{
 document.addEventListener("fullscreenchange",updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
 
-function makeGameCode(lobby){let h=2166136261;for(const ch of String(lobby.id||"partie")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return String((h>>>0)%10000).padStart(4,"0");}
+function makeGameCode(lobby){
+ const startedAt=lobby.startedAt?.toMillis?.()??lobby.updatedAt?.toMillis?.()??(Number(lobby.updatedAt?.seconds)||0)*1000;
+ let h=2166136261;for(const ch of String(lobby.id||"partie")+":"+String(startedAt||"debut")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
+ return String((h>>>0)%10000).padStart(4,"0");
+}
 function hostPlayer(uid){return allGamePlayers().find(p=>p.uid===uid)||null;}
 function handleHostGameAction(from,packet){
  if(realtimeLobby?.hostUid!==realtimeUid||gameWinner)return;
@@ -492,8 +515,15 @@ function processGameTimers(){
  }
  game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,...(gameConditions.get(uid)||{})})));
 }
-codeSubmit?.addEventListener("click",()=>sendGameAction("code",realtimeUid,{code:String(codeInput?.value||"").replace(/\D/g,"").slice(0,4)}));
+codeSubmit?.addEventListener("click",()=>{
+ const value=String(codeInput?.value||"").replace(/\D/g,"").slice(0,4);
+ if(value.length!==4){if(objectiveStatus)objectiveStatus.textContent="Le code doit contenir exactement 4 chiffres.";return;}
+ sendGameAction("code",realtimeUid,{code:value});
+});
+codeInput?.addEventListener("input",()=>{codeInput.value=String(codeInput.value||"").replace(/\D/g,"").slice(0,4);});
 codeInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();codeSubmit?.click();}});
+codeClose?.addEventListener("click",closeExitCodePanel);
+keypadInteractButton?.addEventListener("click",openExitCodePanel);
 creatureEchoButton?.addEventListener("click",()=>{
  if(!game3d||realtimeUid!==creatureUid||!game3d.emitEcho())return;
  playAcousticTone(0,0,"echo");
