@@ -199,6 +199,7 @@ function openExitCodePanel(){
 function closeExitCodePanel(){codePanelOpen=false;refreshGameHud();}
 function refreshGameHud(){
  if(!game3d||gameScreen.hidden)return;
+ if(gameWinner)showGameEndAnimation();
  const players=allGamePlayers(),local=players.find(p=>p.uid===realtimeUid),isCreature=realtimeUid===creatureUid;
  const target=players.filter(p=>p.uid!==realtimeUid&&p.role!=="creature"&&!p.eliminated).sort((a,b)=>gameDistance(local,a)-gameDistance(local,b))[0];
  const nearTarget=target&&gameDistance(local,target)<=2.0;
@@ -220,6 +221,26 @@ function refreshGameHud(){
  if(local?.eliminated&&objectiveStatus)objectiveStatus.textContent="Vous avez été éliminé. Attendez la fin de la partie.";
 }
 
+let shownGameEndWinner=null;
+function showGameEndAnimation(){
+ const overlay=document.querySelector("#game-end-overlay");
+ if(!overlay||!gameWinner||shownGameEndWinner===gameWinner)return;
+ shownGameEndWinner=gameWinner;
+ const won=gameWinner===realtimeUid;
+ const title=overlay.querySelector(".game-end-title");
+ const detail=overlay.querySelector(".game-end-detail");
+ if(title)title.textContent=won?"VICTOIRE":"FIN DE PARTIE";
+ if(detail)detail.textContent=won?"Vous avez trouvé la sortie. Vous avez survécu.":"La partie est terminée. Le labyrinthe vous a englouti.";
+ overlay.hidden=false;
+ overlay.classList.remove("game-end-animate");
+ void overlay.offsetWidth;
+ overlay.classList.add("game-end-animate");
+}
+function hideGameEndAnimation(){
+ const overlay=document.querySelector("#game-end-overlay");
+ if(overlay){overlay.hidden=true;overlay.classList.remove("game-end-animate");}
+ shownGameEndWinner=null;
+}
 function setNetworkStatus(message){const el=document.querySelector("#game-network-status");if(el)el.textContent=game3d && /Joueurs connectés en direct/.test(message) ? "Signalisation active — synchronisation des positions 3D à venir." : message;}
 function normAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a< -Math.PI)a+=Math.PI*2;return a;}
 async function signalTo(to,type,payload={}){if(realtimeChannel&&to)await realtimeChannel.publish("webrtc-signal",{to,type,payload});}
@@ -435,7 +456,7 @@ async function showGameScreen(lobby){
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
-  gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();
+  gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();hideGameEndAnimation();
   game3d=createLabyrinthGame3D(game3dContainer,{code:gameCode});
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
@@ -466,7 +487,7 @@ function stopGameScreen(){
  if(game3d){game3d.destroy();game3d=null;}
  if(game3dContainer){game3dContainer.hidden=true;game3dContainer.replaceChildren();}
  gameCanvas.hidden=false;
- gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
+ hideGameEndAnimation();gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
 
@@ -501,7 +522,7 @@ function hostPlayer(uid){return allGamePlayers().find(p=>p.uid===uid)||null;}
 function handleHostGameAction(from,packet){
  if(realtimeLobby?.hostUid!==realtimeUid||gameWinner)return;
  const actor=hostPlayer(from),target=hostPlayer(packet.targetUid);if(!actor||!target||target.eliminated||target.uid===creatureUid)return;
- if(packet.action==="sleep"&&from===creatureUid&&target.role==="human"&&!target.sleeping&&gameDistance(actor,target)<=2.0){gameConditions.set(target.uid,{sleeping:true,wakeAt:Date.now()+15000,eliminated:false});}
+ if(packet.action==="sleep"&&from===creatureUid&&target.role==="human"&&!target.sleeping&&gameDistance(actor,target)<=2.0){gameConditions.set(target.uid,{sleeping:true,wakeAt:Date.now()+60000,eliminated:false});}
  if(packet.action==="wake"&&from!==creatureUid&&target.sleeping&&gameDistance(actor,target)<=2.0){gameConditions.set(target.uid,{sleeping:false,wakeAt:0,eliminated:false});}
  if(packet.action==="code"&&from!==creatureUid&&gameDistance(actor,game3d.getExitPosition())<=2.7){if(String(packet.code||"")===gameCode){exitUnlocked=true;game3d.setExitUnlocked(true);}else if(objectiveStatus)objectiveStatus.textContent="Code incorrect. Réessayez."}
  if(packet.action==="escape"&&from!==creatureUid&&exitUnlocked&&gameDistance(actor,game3d.getExitPosition())<=2.0){gameWinner=from;}
