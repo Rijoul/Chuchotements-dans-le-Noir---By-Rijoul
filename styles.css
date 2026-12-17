@@ -1267,3 +1267,100 @@ body:not(.is-playing) .home-version{
  body:not(.is-playing) #public-lobbies-panel .lobby-status{padding:5px 7px;font-size:10px}
  body:not(.is-playing) .home-tip{max-width:100%;white-space:normal}
 }
+
+
+/* HOME MENU — reproduction fidèle de la référence fournie */
+html,body{width:100%;min-height:100%;margin:0}
+body:not(.is-playing){min-height:100svh;overflow-x:hidden;background-color:#21170f;background-image:linear-gradient(90deg,rgba(18,11,5,.64),rgba(22,14,7,.28) 48%,rgba(18,11,5,.38)),linear-gradient(0deg,rgba(17,10,5,.42),rgba(17,10,5,.04) 48%,rgba(17,10,5,.2)),url("./home-backrooms.jpg");background-position:center;background-size:cover;background-repeat:no-repeat;background-attachment:fixed}
+body:not(.is-playing)::before{position:fixed;inset:0;opacity:.12;z-index:0}
+body:not(.is-playing) .app-shell{width:100%;max-width:none;min-height:100svh;margin:0;padding:0;position:relative;display:flex;flex-direction:column;isolation:isolate}
+body:not(.is-playing) .app-shell:before{display:none}
+
+/* Header flottant */
+body:not(.is-playing) .app-shell>.topbar{position:absolute;z-index:5;top:28px;left:3.2vw;right:4vw;width:auto;height:66px;min-height:66px;margin:0;padding:0;display:flex;align-items:center;justify-content:space-between;gap:16px;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+body:not(.is-playing) .app-shell>.topbar .brand{min-height:66px;padding:5px 25px 5px 5px;gap:17px;border:1px solid rgba(242,218,183,.3);border-radius:999px;background:linear-gradient(110deg,rgba(94,67,43,.7),rgba(55,39,26,.66));box-shadow:inset 0 1px rgba(255,244,226,.13),0 8px 28px #0003;backdrop-filter:blur(16px);color:#f6ead8;font-size:17px;font-weight:500;letter-spacing:-.02em}
+body:not(.is-playing) .app-shell>.topbar .brand-mark{width:56px;height:56px;flex:0 0 56px;display:grid;place-items:center;border:2px solid rgba(255,235,201,.88);border-radius:50%;color:transparent;font-size:0;background:radial-gradient(ellipse at 50% 35%,#1b1008 0 13%,transparent 14%),radial-gradient(ellipse at 50% 90%,#120b06 0 30%,transparent 31%),radial-gradient(ellipse at 50% 48%,#c18a45 0 32%,#4a2b12 60%,#171008 100%)}
+body:not(.is-playing) .app-shell>.topbar .brand-mark span{display:none}
+body:not(.is-playing) .topbar-actions{display:flex;align-items:center;gap:14px}
+body:not(.is-playing) .topbar-actions .connection-status{min-height:66px;padding:0 23px;border:1px solid rgba(242,218,183,.28);border-radius:999px;background:rgba(72,51,33,.66);color:#f2e4d1;font:500 16px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;letter-spacing:0;backdrop-filter:blur(16px)}
+body:not(.is-playing) .topbar-actions .status-dot{width:13px;height:13px;background:#48df63;box-shadow:0 0 13px #48df6380}
+body:not(.is-playing) .topbar-actions .settings-trigger{min-height:66px;padding:0 25px;border:1px solid rgba(242,218,183,.3);border-radius:999px;background:rgba(91,65,43,.72);color:#f5e8d5;font:500 16px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;letter-spacing:0;backdrop-filter:blur(16px)}
+
+/* Composition gauche / droite */
+body:not(.is-playing) #home-menu{flex:1;min-height:100svh;width:100%;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(430px,33.2vw);align-items:center;column-gap:5.5vw;padding:125px 4vw 115px 3.2vw;box-sizing:border-box}
+body:not(.is-playing) #home-menu .hero{width:100%;max-width:760px;margin:0;padding:0;align-self:center;border:0;border-radius:0;overflow:visible;background:transparent;box-shadow:none;backdrop-filter:none}
+body:not(.is-playing) #home-menu .hero h1{margin:0;color:#f5eee4;font-size:clamp(54px,5.1vw,86px);font-weight:500;line-height:.94;letter-spacing:-.055em;text-shadow:0 4px 35px #0007}
+body:not(.is-playing) #home-menu .hero h1 em{color:rgba(222,207,187,.46);font-weight:500;letter-spacing:-.055em}
+body:not(.is-playing) #home-menu .intro{margin:24px 0 62px;padding-left:5px;max-width:none;color:#e4d7c5;font-size:clamp(15px,1.35vw,22px);line-height:1.5;letter-spacing:.24em;font-weight:400}
+body:not(.is-playing) #home-menu .hero-actions{display:flex;flex-direction:column;align-items:stretch;gap:28px;width:min(100%,485px);max-width:485px}
+body:not(.is-playing) #home-menu .hero-actions .button{position:relative;display:flex;align-items:center;justify-content:flex-start;min-height:106px;width:100%;padding:0 34px;gap:28px;border-radius:999px!important;font:600 clamp(17px,1.6vw,27px) -apple-system,BlinkMacSystemFont,"SF Pro Display",Arial,sans-serif;letter-spacing:-.035em;text-align:left}
+body:not(.is-playing) #home-menu .hero-actions .button-primary{color:#28190e;background:linear-gradient(180deg,#f3d9b3,#dcb785);border:1px solid rgba(255,239,210,.85);box-shadow:0 10px 32px #0005,inset 0 2px #ffffff8c}
+body:not(.is-playing) #home-menu .hero-actions .button-secondary{color:#f3e5d2;background:linear-gradient(180deg,rgba(119,84,53,.68),rgba(63,43,28,.76));border:1px solid rgba(238,211,175,.42);box-shadow:0 10px 32px #0004,inset 0 1px #ffffff1f}
+body:not(.is-playing) #home-menu .hero-action-icon{display:inline-grid;place-items:center;flex:0 0 34px;width:34px;height:38px;font-size:34px;line-height:1;color:#2c1b10}
+body:not(.is-playing) #home-menu .hero-action-icon.key-icon{color:#f0d09a;font-size:31px}
+body:not(.is-playing) #home-menu .hero-action-arrow{margin-left:auto;font-size:42px;font-weight:300;line-height:1;color:#412b19bf}
+body:not(.is-playing) #home-menu .hero-actions .button-secondary .hero-action-arrow{color:#e8d3b5}
+
+/* Panneau salons */
+body:not(.is-playing) #home-menu #public-lobbies-panel{align-self:center;width:100%;min-width:0;max-height:min(56vh,520px);min-height:0;margin:0;padding:22px 18px 20px;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(235,208,171,.43);border-radius:38px;background:linear-gradient(145deg,rgba(86,59,38,.78),rgba(39,27,18,.83));box-shadow:0 22px 75px #0006,inset 0 1px #ffffff24;backdrop-filter:blur(18px)}
+body:not(.is-playing) #public-lobbies-panel:before{display:none}
+body:not(.is-playing) #public-lobbies-panel .section-heading{flex:0 0 auto;align-items:center;margin:0 0 16px;padding:0 3px 0 4px;gap:10px}
+body:not(.is-playing) #public-lobbies-panel .lobby-heading-title{display:flex;align-items:center;gap:13px;min-width:0}
+body:not(.is-playing) #public-lobbies-panel .lobby-heading-icon{color:#f1d8ae;font-size:28px;line-height:1}
+body:not(.is-playing) #public-lobbies-panel .section-heading h2{color:#fff1df;font-size:clamp(18px,1.35vw,23px);font-weight:600;letter-spacing:-.035em}
+body:not(.is-playing) #public-lobbies-panel .lobby-browser-actions .button{min-height:44px;padding:0 17px;border-radius:999px;color:#f4e3cd;background:#ffffff1f;border:1px solid #f1d7b52e;font-size:13px;font-weight:600;white-space:nowrap}
+body:not(.is-playing) #lobby-list{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:0 1px 2px;scrollbar-width:thin}
+body:not(.is-playing) #public-lobbies-panel .lobby-card{min-height:62px;flex:0 0 auto;display:flex;align-items:center;gap:12px;margin:0;padding:8px 13px;border:1px solid rgba(233,206,169,.13);border-radius:999px;background:rgba(40,27,17,.58);box-shadow:none;overflow:hidden}
+body:not(.is-playing) #public-lobbies-panel .lobby-card:before{content:"♟";display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;color:#f0d8b2;font-size:23px}
+body:not(.is-playing) #public-lobbies-panel .lobby-card:hover{transform:translateY(-1px);border-color:#f1d7b561;background:rgba(80,54,34,.78)}
+body:not(.is-playing) #public-lobbies-panel .lobby-info{flex:1;min-width:0;gap:2px}
+body:not(.is-playing) #public-lobbies-panel .lobby-info strong{color:#fff0dd;font-size:14px;font-weight:550;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.is-playing) #public-lobbies-panel .lobby-info small{display:none}
+body:not(.is-playing) #public-lobbies-panel .lobby-count{flex:0 0 auto;color:#f4e2ca;font-size:14px;font-weight:500;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif}
+body:not(.is-playing) #public-lobbies-panel .lobby-status{flex:0 0 auto;padding:7px 12px;border-radius:999px;background:rgba(80,116,48,.28);color:#9fe18a;font-size:12px;font-weight:600;white-space:nowrap}
+body:not(.is-playing) #public-lobbies-panel .lobby-card .button{width:30px;height:34px;min-height:34px;flex:0 0 30px;padding:0;border:0;background:transparent;color:#f1dfc8;font-size:27px;font-weight:300}
+body:not(.is-playing) #public-lobbies-panel .empty-state{min-height:180px;border:1px dashed #eed3af42;border-radius:24px;background:#19110b33}
+
+/* Footer */
+body:not(.is-playing) .home-footer{position:absolute;z-index:3;left:2.4vw;right:2.4vw;bottom:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0;border:0;background:transparent;color:#e5d3b9}
+body:not(.is-playing) .home-tip{display:inline-flex;align-items:center;gap:13px;min-height:56px;padding:0 20px;border:1px solid #efd7b533;border-radius:999px;background:rgba(85,59,38,.6);backdrop-filter:blur(14px);font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;letter-spacing:0}
+body:not(.is-playing) .home-tip b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#e9d8bd;color:#49321e;font-size:16px}
+body:not(.is-playing) .home-version{color:#e3d2b8;font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif}
+
+/* Mobile */
+@media(max-width:900px){
+ body:not(.is-playing) .app-shell>.topbar{top:12px;left:16px;right:16px;height:54px;min-height:54px}
+ body:not(.is-playing) .app-shell>.topbar .brand{min-height:50px;padding:3px 13px 3px 3px;gap:9px;font-size:12px}
+ body:not(.is-playing) .app-shell>.topbar .brand-mark{width:42px;height:42px;flex-basis:42px}
+ body:not(.is-playing) .topbar-actions{gap:7px}
+ body:not(.is-playing) .topbar-actions .connection-status{min-height:42px;padding:0 11px;font-size:11px}
+ body:not(.is-playing) .topbar-actions .status-dot{width:9px;height:9px}
+ body:not(.is-playing) .topbar-actions .settings-trigger{min-height:42px;padding:0 13px;font-size:11px}
+ body:not(.is-playing) #home-menu{min-height:100svh;grid-template-columns:1fr;align-content:start;gap:26px;padding:100px 18px 105px}
+ body:not(.is-playing) #home-menu .hero{max-width:650px}
+ body:not(.is-playing) #home-menu .hero h1{font-size:clamp(42px,8.5vw,68px)}
+ body:not(.is-playing) #home-menu .intro{margin:14px 0 22px;font-size:13px;letter-spacing:.16em}
+ body:not(.is-playing) #home-menu .hero-actions{max-width:440px;gap:12px}
+ body:not(.is-playing) #home-menu .hero-actions .button{min-height:64px;padding:0 22px;gap:15px;font-size:16px}
+ body:not(.is-playing) #home-menu #public-lobbies-panel{width:100%;max-height:360px;min-height:230px;padding:17px;border-radius:26px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-card{min-height:54px}
+ body:not(.is-playing) .home-footer{position:relative;left:auto;right:auto;bottom:auto;margin:-85px 18px 16px;flex-wrap:wrap}
+ body:not(.is-playing) .home-tip{min-height:42px;padding:0 13px;font-size:11px}
+ body:not(.is-playing) .home-version{font-size:11px;margin-left:auto}
+}
+@media(max-width:480px){
+ body:not(.is-playing) .app-shell>.topbar .brand{font-size:0}
+ body:not(.is-playing) .app-shell>.topbar .brand-mark{width:42px;height:42px;flex-basis:42px}
+ body:not(.is-playing) .topbar-actions .connection-status{font-size:0;gap:0;width:38px;justify-content:center;padding:0}
+ body:not(.is-playing) .topbar-actions .status-dot{width:10px;height:10px}
+ body:not(.is-playing) .topbar-actions .settings-trigger{font-size:0;width:42px;padding:0;justify-content:center}
+ body:not(.is-playing) .topbar-actions .settings-trigger span{display:none}
+ body:not(.is-playing) #public-lobbies-panel .section-heading h2{font-size:18px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-browser-actions .button{min-height:38px;padding:0 11px;font-size:11px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-card{gap:7px;padding:7px 10px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-card:before{flex-basis:25px;width:25px;font-size:18px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-info strong{font-size:12px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-count{font-size:11px}
+ body:not(.is-playing) #public-lobbies-panel .lobby-status{padding:5px 7px;font-size:10px}
+ body:not(.is-playing) .home-tip{max-width:100%;white-space:normal}
+}
