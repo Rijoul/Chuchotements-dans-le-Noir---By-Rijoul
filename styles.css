@@ -416,7 +416,7 @@ footer{border-top:1px solid #273129;padding-top:20px;margin-top:30px}
 /* Vision acoustique réservée à la créature */
 #game3d-container.creature-vision-active{background:#010305}
 #game3d-container canvas.game3d-canvas.creature-vision{
-  filter:blur(1.7px) brightness(.31) contrast(1.42) saturate(.16);
+  filter:blur(1.05px) brightness(.72) contrast(1.28) saturate(.42);
   transition:filter .25s ease;
 }
 .creature-acoustic-hud{
