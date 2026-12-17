@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 import { GAME3D_CONFIG, LABYRINTH_LAYOUT } from "./config.js";
 
-export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
+export function createLabyrinthWorld(scene, { code = "0000", seed = code } = {}) {
   const { cellSize, wallHeight, wallThickness } = GAME3D_CONFIG.world;
   const rows = LABYRINTH_LAYOUT.length;
   const columns = LABYRINTH_LAYOUT[0].length;
@@ -223,26 +223,43 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   // Choix pseudo-aléatoire déterministe à partir du code de la manche :
   // chaque joueur voit ainsi exactement le même panneau, fixé sur un vrai mur.
   let boardSeed=2166136261;
-  for(const char of String(code)){boardSeed^=char.charCodeAt(0);boardSeed=Math.imul(boardSeed,16777619);}
+  for(const char of String(seed)){boardSeed^=char.charCodeAt(0);boardSeed=Math.imul(boardSeed,16777619);}
   const boardRandom=()=>{boardSeed=(boardSeed+0x6D2B79F5)|0;let t=boardSeed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
-  const boardMounts=[];
+  const exitRow=rows-2,exitColumn=columns-2;
   const mountDirections=[
     {dr:0,dc:1,nx:1,nz:0,yaw:Math.PI/2},
     {dr:0,dc:-1,nx:-1,nz:0,yaw:-Math.PI/2},
     {dr:1,dc:0,nx:0,nz:1,yaw:0},
     {dr:-1,dc:0,nx:0,nz:-1,yaw:Math.PI}
   ];
+  // Calcul des distances réelles dans les couloirs depuis la sortie.
+  const distanceFromExit=Array.from({length:rows},()=>Array(columns).fill(-1));
+  const distanceQueue=[[exitRow,exitColumn]];
+  distanceFromExit[exitRow][exitColumn]=0;
+  for(let qi=0;qi<distanceQueue.length;qi++){
+    const [qr,qc]=distanceQueue[qi];
+    for(const direction of mountDirections){
+      const nr=qr+direction.dr,nc=qc+direction.dc;
+      if(LABYRINTH_LAYOUT[nr]?.[nc]!=="0"||distanceFromExit[nr][nc]!==-1)continue;
+      distanceFromExit[nr][nc]=distanceFromExit[qr][qc]+1;
+      distanceQueue.push([nr,nc]);
+    }
+  }
+  const boardMounts=[];
+  const minimumBoardPath=18;
   for(let row=1;row<rows-1;row++){
     for(let column=1;column<columns-1;column++){
       if(LABYRINTH_LAYOUT[row][column]!=="1")continue;
-      if(Math.abs(row-1)+Math.abs(column-13)<4)continue;
       for(const direction of mountDirections){
-        if(LABYRINTH_LAYOUT[row+direction.dr]?.[column+direction.dc]!=="0")continue;
-        boardMounts.push({row,column,...direction});
+        const approachRow=row+direction.dr,approachColumn=column+direction.dc;
+        if(LABYRINTH_LAYOUT[approachRow]?.[approachColumn]!=="0")continue;
+        const pathDistance=distanceFromExit[approachRow][approachColumn];
+        if(pathDistance<minimumBoardPath)continue;
+        boardMounts.push({row,column,approachRow,approachColumn,pathDistance,...direction});
       }
     }
   }
-  if(!boardMounts.length)throw new Error("Aucun mur disponible pour placer le panneau du code.");
+  if(!boardMounts.length)throw new Error("Aucun mur assez éloigné de la sortie pour placer le panneau du code.");
   const selectedMount=boardMounts[Math.floor(boardRandom()*boardMounts.length)];
   const wallCenter=cellPosition(selectedMount.row,selectedMount.column);
   const boardPos={
@@ -260,7 +277,7 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   boardFace.position.set(0,1.63,.061);boardGroup.add(boardFace);propMeshes.push(boardFace);
 
   // Porte de sortie verrouillée par un clavier à quatre chiffres, au fond du labyrinthe.
-  const exitCell=cellPosition(1,13),doorX=exitCell.x+cellSize/2-.16;
+  const exitCell=cellPosition(exitRow,exitColumn),doorX=exitCell.x+cellSize/2-.16;
   const exitGroup=new THREE.Group();exitGroup.position.set(doorX,0,exitCell.z);scene.add(exitGroup);
   const frameMaterial=new THREE.MeshStandardMaterial({color:0x303a33,metalness:.72,roughness:.55});propMaterials.push(frameMaterial);
   addPropBox(exitGroup,new THREE.BoxGeometry(.28,3.55,.18),frameMaterial,0,1.77,-1.25);
@@ -292,7 +309,7 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   function getCodeBoardPosition(){return {x:boardPos.x,z:boardPos.z};}
 
   function getSpawnAssignments(playerUids, creatureUid) {
-    const cells=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){if(LABYRINTH_LAYOUT[row][column]!=="0")continue;const p=cellPosition(row,column);cells.push({x:p.x,y:GAME3D_CONFIG.player.eyeHeight,z:p.z,row,column});}
+    const cells=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){if(LABYRINTH_LAYOUT[row][column]!=="0")continue;if(Math.abs(row-exitRow)+Math.abs(column-exitColumn)<=2)continue;if(Math.abs(row-selectedMount.approachRow)+Math.abs(column-selectedMount.approachColumn)<=2)continue;const p=cellPosition(row,column);cells.push({x:p.x,y:GAME3D_CONFIG.player.eyeHeight,z:p.z,row,column});}
     const ids=[...new Set((playerUids||[]).filter(id=>typeof id==="string"))].sort(),humans=ids.filter(id=>id!==creatureUid),chosen=[],out={};
     for(const uid of humans){let best=null,scoreBest=-Infinity;for(const cell of cells){if(chosen.some(p=>Math.hypot(p.x-cell.x,p.z-cell.z)<cellSize*1.25))continue;const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):((cell.row*17+cell.column*31+uid.length*13)%97);if(score>scoreBest){scoreBest=score;best=cell;}}if(!best)best=cells[(ids.indexOf(uid)*7)%cells.length];chosen.push(best);out[uid]={x:best.x,y:GAME3D_CONFIG.player.eyeHeight,z:best.z,yaw:Math.PI};}
     if(creatureUid&&ids.includes(creatureUid)){let best=null,scoreBest=-Infinity;for(const cell of cells){const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):0;if(score>scoreBest){scoreBest=score;best=cell;}}if(best)out[creatureUid]={x:best.x,y:1.92,z:best.z,yaw:Math.PI};}return out;
