@@ -772,7 +772,9 @@ function renderLobbies(lobbies) {
 
     const status = document.createElement("span");
     status.className = "lobby-status";
-    status.textContent = "En attente";
+    const inProgress = lobby.status === "in_progress";
+    status.classList.toggle("is-in-progress", inProgress);
+    status.textContent = inProgress ? "En cours" : "En attente";
 
     const join = document.createElement("button");
     join.className = "button button-secondary";
