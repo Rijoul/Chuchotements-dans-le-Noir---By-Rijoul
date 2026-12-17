@@ -221,7 +221,8 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   propMaterials.push(boardMaterial);
   const boardPos=cellPosition(13,13);
   const board=new THREE.Mesh(new THREE.BoxGeometry(1.75,1.02,.12),woodMaterial);board.position.set(boardPos.x,1.62,boardPos.z);board.castShadow=true;scene.add(board);propMeshes.push(board);
-  const boardFace=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);boardFace.position.set(boardPos.x,1.63,boardPos.z-.071);scene.add(boardFace);propMeshes.push(boardFace);
+  const boardFace=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);boardFace.position.set(boardPos.x,1.63,boardPos.z-.071);boardFace.rotation.y=Math.PI;scene.add(boardFace);propMeshes.push(boardFace);
+  const boardFaceBack=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);boardFaceBack.position.set(boardPos.x,1.63,boardPos.z+.071);scene.add(boardFaceBack);propMeshes.push(boardFaceBack);
 
   // Porte de sortie verrouillée par un clavier à quatre chiffres, au fond du labyrinthe.
   const exitCell=cellPosition(1,13),doorX=exitCell.x+cellSize/2-.16;
@@ -234,7 +235,16 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   const exitDoor=addPropBox(doorPivot,new THREE.BoxGeometry(.16,3.22,2.28),metalMaterial,0,1.61,1.16);
   addPropBox(doorPivot,new THREE.BoxGeometry(.2,.2,.2),rustMaterial,-.02,1.55,2.12);
   const keypadMaterial=new THREE.MeshStandardMaterial({color:0x111915,metalness:.7,roughness:.35,emissive:0x10251c,emissiveIntensity:.3});propMaterials.push(keypadMaterial);
-  const keypad=new THREE.Mesh(new THREE.BoxGeometry(.12,.48,.32),keypadMaterial);keypad.position.set(doorX-.42,1.35,exitCell.z+1.58);scene.add(keypad);propMeshes.push(keypad);
+  const keypad=new THREE.Mesh(new THREE.BoxGeometry(.12,.56,.42),keypadMaterial);keypad.position.set(-.22,1.42,1.25);exitGroup.add(keypad);propMeshes.push(keypad);
+  const keypadFaceCanvas=document.createElement("canvas");keypadFaceCanvas.width=256;keypadFaceCanvas.height=384;
+  const keypadFaceCtx=keypadFaceCanvas.getContext("2d");keypadFaceCtx.fillStyle="#101713";keypadFaceCtx.fillRect(0,0,256,384);
+  keypadFaceCtx.strokeStyle="#728579";keypadFaceCtx.lineWidth=8;keypadFaceCtx.strokeRect(8,8,240,368);
+  keypadFaceCtx.fillStyle="#a9d8b7";keypadFaceCtx.font="bold 28px monospace";keypadFaceCtx.textAlign="center";keypadFaceCtx.fillText("CODE",128,58);
+  keypadFaceCtx.fillStyle="#dce8df";keypadFaceCtx.font="bold 34px monospace";keypadFaceCtx.fillText("1  2  3",128,137);keypadFaceCtx.fillText("4  5  6",128,204);keypadFaceCtx.fillText("7  8  9",128,271);
+  keypadFaceCtx.fillStyle="#9fbea8";keypadFaceCtx.font="bold 28px monospace";keypadFaceCtx.fillText("0   ↵",128,333);
+  const keypadFaceTexture=new THREE.CanvasTexture(keypadFaceCanvas);keypadFaceTexture.colorSpace=THREE.SRGBColorSpace;propTextures.push(keypadFaceTexture);
+  const keypadFaceMaterial=new THREE.MeshStandardMaterial({map:keypadFaceTexture,emissive:0x18251d,emissiveIntensity:.35,side:THREE.DoubleSide});propMaterials.push(keypadFaceMaterial);
+  const keypadFace=new THREE.Mesh(new THREE.PlaneGeometry(.34,.48),keypadFaceMaterial);keypadFace.position.set(-.286,1.42,1.25);keypadFace.rotation.y=-Math.PI/2;exitGroup.add(keypadFace);propMeshes.push(keypadFace);
   const exitSignCanvas=document.createElement("canvas");exitSignCanvas.width=256;exitSignCanvas.height=96;
   const signCtx=exitSignCanvas.getContext("2d");signCtx.fillStyle="#14231b";signCtx.fillRect(0,0,256,96);signCtx.fillStyle="#b6d2b7";signCtx.font="bold 38px monospace";signCtx.textAlign="center";signCtx.fillText("SORTIE",128,62);
   const signTexture=new THREE.CanvasTexture(exitSignCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;propTextures.push(signTexture);
@@ -259,6 +269,8 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
     setExitUnlocked,
     getExitPosition,
     getCodeBoardPosition,
+    getKeypadPosition(){const p=new THREE.Vector3();keypad.getWorldPosition(p);return {x:p.x,y:p.y,z:p.z};},
+    keypad,
     getSpawnAssignments,
     bounds: {
       minX: -offsetX,
