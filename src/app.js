@@ -368,12 +368,13 @@ function gameLoop(timestamp){
  drawGameScene();gameFrame=window.requestAnimationFrame(gameLoop);
 }
 async function showGameScreen(lobby){
+ document.body.classList.add("is-playing");
  if(activeGameLobbyId===lobby.id && game3d)return;
  activeGameLobbyId=lobby.id;heroSection.hidden=true;activeRoom.hidden=true;publicPanel.hidden=true;gameScreen.hidden=false;
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
  unlockGameAudio();
  const hint=document.querySelector("#game-hint");
- if(hint)hint.textContent="Z/Q/S/D ou ZQSD : se déplacer · Souris : regarder · E : interagir / se cacher · Maj : courir · Échap : libérer la souris.";
+ if(hint)hint.textContent="ZQSD/WASD : avancer · Souris : regarder · F : lampe · M : son · Espace : écho (créature).";
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
@@ -392,6 +393,7 @@ async function showGameScreen(lobby){
  startMultiplayer(lobby).catch(error=>{console.error("Multijoueur :",error);setNetworkStatus("Connexion multijoueur impossible");});
 }
 function stopGameScreen(){
+ document.body.classList.remove("is-playing");
  stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
  if(echoCooldownTimer!==null){clearTimeout(echoCooldownTimer);echoCooldownTimer=null;}
  if(creatureEchoButton){creatureEchoButton.hidden=true;creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}
@@ -413,7 +415,7 @@ creatureEchoButton?.addEventListener("click",()=>{
  echoCooldownTimer=setTimeout(()=>{if(creatureEchoButton){creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}echoCooldownTimer=null;},8000);
 });
 
-flashlightToggle?.addEventListener("click",()=>{flashlightEnabled=!flashlightEnabled;game3d?.setFlashlightEnabled(flashlightEnabled);flashlightToggle.textContent=flashlightEnabled?"LAMPE : ACTIVÉE":"LAMPE : ÉTEINTE";flashlightToggle.setAttribute("aria-pressed",String(flashlightEnabled));});
+flashlightToggle?.addEventListener("click",()=>{flashlightEnabled=!flashlightEnabled;game3d?.setFlashlightEnabled(flashlightEnabled);flashlightToggle.innerHTML=flashlightEnabled?"LAMPE <kbd>F</kbd>":"LAMPE ÉTEINTE <kbd>F</kbd>";flashlightToggle.setAttribute("aria-pressed",String(flashlightEnabled));});
 
 function setMovementKey(key,pressed){
  if(typeof key!=="string"||!key)return;
@@ -423,7 +425,16 @@ function setMovementKey(key,pressed){
  if(["q","a","arrowleft"].includes(k))movementKeys.turnLeft=pressed;
  if(["d","arrowright"].includes(k))movementKeys.turnRight=pressed;
 }
-window.addEventListener("keydown",event=>{if(gameScreen.hidden)return;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key))event.preventDefault();setMovementKey(event.key,true);});
+window.addEventListener("keydown",event=>{
+ if(gameScreen.hidden)return;
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(event.key))event.preventDefault();
+ if(event.repeat)return;
+ const key=event.key.toLowerCase();
+ if(key==="f"){flashlightToggle?.click();return;}
+ if(key==="m"){footstepSoundButton?.click();return;}
+ if(event.code==="Space"&&realtimeUid===creatureUid){creatureEchoButton?.click();return;}
+ setMovementKey(event.key,true);
+});
 window.addEventListener("keyup",event=>{if(typeof event.key==="string")setMovementKey(event.key,false);});
 window.addEventListener("blur",()=>{for(const key of Object.keys(movementKeys))movementKeys[key]=false;});
 document.querySelectorAll(".touch-controls [data-dir]").forEach(button=>{
