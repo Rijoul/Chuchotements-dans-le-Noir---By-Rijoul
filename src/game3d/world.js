@@ -146,17 +146,14 @@ export function createLabyrinthWorld(scene) {
   const horizontalCables = makeCableRun(horizontalCells, "x");
   const verticalCables = makeCableRun(verticalCells, "z");
 
-  // Flaques et petits débris : peu de géométries, beaucoup d'instances.
-  const puddleGeometry = new THREE.CircleGeometry(1, 18);
-  const puddleMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0x53645d,
-    roughness: 0.16,
-    metalness: 0.58,
-    transparent: true,
-    opacity: 0.72,
-    side: THREE.DoubleSide
+  // Éclats de verre cassé dispersés au sol (décor non interactif).
+  const glassMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x9bc7c4, metalness: 0.18, roughness: 0.12,
+    transparent: true, opacity: 0.72, transmission: 0.22,
+    thickness: 0.08, side: THREE.DoubleSide
   });
-  const puddleCells = [];
+  const glassGeometry = new THREE.BufferGeometry();
+  const glassVertices = [];
   let detailSeed = 9341;
   const detailRandom = () => {
     detailSeed = (detailSeed * 1664525 + 1013904223) >>> 0;
@@ -164,118 +161,30 @@ export function createLabyrinthWorld(scene) {
   };
   for (let row = 1; row < rows - 1; row++) {
     for (let column = 1; column < columns - 1; column++) {
-      if (LABYRINTH_LAYOUT[row][column] === "0" && detailRandom() > 0.76) {
-        puddleCells.push([row,column,0.45 + detailRandom() * 1.15,0.22 + detailRandom() * 0.48]);
-      }
+      if (LABYRINTH_LAYOUT[row][column] !== "0" || detailRandom() < 0.91) continue;
+      const cx = column * cellSize + cellSize * (0.2 + detailRandom() * 0.6) - offsetX;
+      const cz = row * cellSize + cellSize * (0.2 + detailRandom() * 0.6) - offsetZ;
+      const radius = 0.12 + detailRandom() * 0.22;
+      const angle = detailRandom() * Math.PI * 2;
+      const width = radius * (0.35 + detailRandom() * 0.5);
+      const tipX = cx + Math.cos(angle) * radius;
+      const tipZ = cz + Math.sin(angle) * radius;
+      const sideX = cx + Math.cos(angle + 1.8) * width;
+      const sideZ = cz + Math.sin(angle + 1.8) * width;
+      const backX = cx + Math.cos(angle - 1.8) * width;
+      const backZ = cz + Math.sin(angle - 1.8) * width;
+      glassVertices.push(tipX,0.025,tipZ, sideX,0.012,sideZ, backX,0.012,backZ);
     }
   }
-  const puddles = new THREE.InstancedMesh(puddleGeometry, puddleMaterial, puddleCells.length);
-  puddleCells.forEach(([row,column,scaleX,scaleZ], index) => {
-    dummy.position.set(
-      column * cellSize + cellSize * (0.25 + detailRandom() * 0.5) - offsetX,
-      0.006,
-      row * cellSize + cellSize * (0.25 + detailRandom() * 0.5) - offsetZ
-    );
-    dummy.rotation.set(-Math.PI / 2, detailRandom() * Math.PI, 0);
-    dummy.scale.set(scaleX, scaleZ, 1);
-    dummy.updateMatrix();
-    puddles.setMatrixAt(index, dummy.matrix);
-  });
-  puddles.instanceMatrix.needsUpdate = true;
-  scene.add(puddles);
+  glassGeometry.setAttribute("position", new THREE.Float32BufferAttribute(glassVertices, 3));
+  glassGeometry.computeVertexNormals();
+  const glassShards = new THREE.Mesh(glassGeometry, glassMaterial);
+  glassShards.castShadow = false;
+  glassShards.receiveShadow = true;
+  scene.add(glassShards);
 
-  const debrisGeometry = new THREE.BoxGeometry(0.16, 0.07, 0.24);
-  const debrisMaterial = new THREE.MeshStandardMaterial({
-    color: 0x343a34,
-    roughness: 0.98,
-    metalness: 0.12
-  });
-  const debrisCells = [];
-  for (let row = 1; row < rows - 1; row++) {
-    for (let column = 1; column < columns - 1; column++) {
-      if (LABYRINTH_LAYOUT[row][column] === "0" && detailRandom() > 0.91) {
-        debrisCells.push([row,column]);
-      }
-    }
-  }
-  const debris = new THREE.InstancedMesh(debrisGeometry, debrisMaterial, debrisCells.length);
-  debrisCells.forEach(([row,column], index) => {
-    dummy.position.set(
-      column * cellSize + (detailRandom() > 0.5 ? 1 : cellSize - 1) - offsetX,
-      0.035,
-      row * cellSize + (detailRandom() > 0.5 ? 1 : cellSize - 1) - offsetZ
-    );
-    dummy.rotation.set(0, detailRandom() * Math.PI, detailRandom() * 0.15);
-    dummy.scale.set(0.7 + detailRandom(), 0.7 + detailRandom(), 0.7 + detailRandom());
-    dummy.updateMatrix();
-    debris.setMatrixAt(index, dummy.matrix);
-  });
-  debris.instanceMatrix.needsUpdate = true;
-  scene.add(debris);
-  const crateGeometry=new THREE.BoxGeometry(0.52,0.42,0.48),crateMaterial=new THREE.MeshStandardMaterial({color:0x343a32,roughness:0.96}),crateCells=[];
-  for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++)if(LABYRINTH_LAYOUT[row][column]==="0"&&detailRandom()>0.91)crateCells.push([row,column]);
-  const crates=new THREE.InstancedMesh(crateGeometry,crateMaterial,crateCells.length);
-  crateCells.forEach(([row,column],index)=>{dummy.position.set(column*cellSize+cellSize*(detailRandom()>.5?.24:.76)-offsetX,.21,row*cellSize+cellSize*(detailRandom()>.5?.24:.76)-offsetZ);dummy.rotation.set(0,detailRandom()*Math.PI,0);dummy.updateMatrix();crates.setMatrixAt(index,dummy.matrix);});
-  crates.instanceMatrix.needsUpdate=true;scene.add(crates);
-
-
-  // Décor interactif : portes, interrupteurs et armoires de dissimulation.
+  // Les objets interactifs ont été retirés : le décor est purement visuel.
   const interactables = [];
-  const doorMaterial = new THREE.MeshStandardMaterial({ color: 0x343b3a, metalness: 0.78, roughness: 0.42 });
-  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x747c75, metalness: 0.65, roughness: 0.55 });
-  const switchMaterial = new THREE.MeshStandardMaterial({ color: 0x252c29, metalness: 0.45, roughness: 0.7 });
-  const greenMaterial = new THREE.MeshStandardMaterial({ color: 0x9b3024, emissive: 0x681309, emissiveIntensity: 0.8 });
-  const lockerMaterial = new THREE.MeshStandardMaterial({ color: 0x343c3b, metalness: 0.62, roughness: 0.6 });
-  const interactiveLights = [];
-  const cellPosition = (row, column) => new THREE.Vector3(
-    column * cellSize + cellSize / 2 - offsetX, 0,
-    row * cellSize + cellSize / 2 - offsetZ
-  );
-  function addDoor(row, column, rotation = 0) {
-    if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
-    const p = cellPosition(row, column);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 2.8, 0.16), frameMaterial);
-    frame.position.set(p.x, 1.4, p.z);
-    frame.rotation.y = rotation;
-    scene.add(frame);
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.55, 0.09), doorMaterial);
-    leaf.position.set(p.x, 1.28, p.z);
-    leaf.rotation.y = rotation;
-    scene.add(leaf);
-    interactables.push({ id: "door-" + row + "-" + column, type: "door", position: p, object: leaf, opened: false, frame, closedRotation: rotation });
-  }
-  function addSwitch(row, column) {
-    if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
-    const p = cellPosition(row, column);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.42, 0.09), switchMaterial);
-    plate.position.set(p.x + 1.1, 1.35, p.z - 1.4);
-    scene.add(plate);
-    const button = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.06), greenMaterial);
-    button.position.set(p.x + 1.1, 1.35, p.z - 1.33);
-    scene.add(button);
-    const light = new THREE.PointLight(0xffd6a0, 0, 7, 2);
-    light.position.set(p.x, 2.5, p.z);
-    scene.add(light);
-    interactiveLights.push(light);
-    interactables.push({ id: "switch-" + row + "-" + column, type: "switch", position: p, object: button, light, on: false });
-  }
-  function addHideout(row, column) {
-    if (LABYRINTH_LAYOUT[row]?.[column] !== "0") return;
-    const p = cellPosition(row, column);
-    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.1, 0.9), lockerMaterial);
-    cabinet.position.set(p.x - 1.25, 1.05, p.z + 1.2);
-    scene.add(cabinet);
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.8, 0.02), frameMaterial);
-    seam.position.set(p.x - 1.25, 1.05, p.z + 0.735);
-    scene.add(seam);
-    interactables.push({ id: "hideout-" + row + "-" + column, type: "hideout", position: p, object: cabinet, hidden: false });
-  }
-  addDoor(3, 5, Math.PI / 2);
-  addDoor(9, 9, 0);
-  addSwitch(5, 3);
-  addSwitch(11, 4);
-  addHideout(7, 3);
-  addHideout(13, 10);
 
   function getSpawnAssignments(playerUids, creatureUid) {
     const cells=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){if(LABYRINTH_LAYOUT[row][column]!=="0")continue;const p=cellPosition(row,column);cells.push({x:p.x,y:GAME3D_CONFIG.player.eyeHeight,z:p.z,row,column});}
@@ -283,30 +192,9 @@ export function createLabyrinthWorld(scene) {
     for(const uid of humans){let best=null,scoreBest=-Infinity;for(const cell of cells){if(chosen.some(p=>Math.hypot(p.x-cell.x,p.z-cell.z)<cellSize*1.25))continue;const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):((cell.row*17+cell.column*31+uid.length*13)%97);if(score>scoreBest){scoreBest=score;best=cell;}}if(!best)best=cells[(ids.indexOf(uid)*7)%cells.length];chosen.push(best);out[uid]={x:best.x,y:GAME3D_CONFIG.player.eyeHeight,z:best.z,yaw:Math.PI};}
     if(creatureUid&&ids.includes(creatureUid)){let best=null,scoreBest=-Infinity;for(const cell of cells){const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):0;if(score>scoreBest){scoreBest=score;best=cell;}}if(best)out[creatureUid]={x:best.x,y:1.92,z:best.z,yaw:Math.PI};}return out;
   }
-  function getInteractablesState(){return interactables.filter(item=>item.type==="door").map(item=>({id:item.id,type:item.type,opened:item.opened===true,on:item.on===true}));}
-  function applyInteractablesState(states){if(!Array.isArray(states))return;for(const state of states){const item=interactables.find(entry=>entry.id===state?.id);if(!item||item.type!==state.type)continue;if(item.type==="door"&&typeof state.opened==="boolean"){item.opened=state.opened;item.object.rotation.y=item.closedRotation+(item.opened?-Math.PI/2:0);}else if(item.type==="switch"&&typeof state.on==="boolean"){item.on=state.on;item.light.intensity=item.on?3.2:0;item.object.material=item.on?frameMaterial:greenMaterial;}}}
-
-  function interact(position) {
-    let nearest = null, nearestDistance = 2.8;
-    for (const item of interactables) {
-      const distance = Math.hypot(position.x - item.position.x, position.z - item.position.z);
-      if (distance < nearestDistance) { nearest = item; nearestDistance = distance; }
-    }
-    if (!nearest) return { ok: false, message: "Approchez-vous d'un objet interactif." };
-    if (nearest.type === "door") {
-      nearest.opened = !nearest.opened;
-      nearest.object.rotation.y = nearest.closedRotation + (nearest.opened ? -Math.PI / 2 : 0);
-      return { ok: true, id: nearest.id, message: nearest.opened ? "Porte ouverte" : "Porte fermée", type: "door", state: { opened: nearest.opened } };
-    }
-    if (nearest.type === "switch") {
-      nearest.on = !nearest.on;
-      nearest.light.intensity = nearest.on ? 3.2 : 0;
-      nearest.object.material = nearest.on ? frameMaterial : greenMaterial;
-      return { ok: true, id: nearest.id, message: nearest.on ? "Éclairage activé" : "Éclairage éteint", type: "switch", state: { on: nearest.on } };
-    }
-    nearest.hidden = !nearest.hidden;
-    return { ok: true, id: nearest.id, message: nearest.hidden ? "Vous vous cachez — E pour ressortir" : "Vous êtes sorti de la cachette", type: "hideout", hidden: nearest.hidden };
-  }
+  function getInteractablesState(){ return []; }
+  function applyInteractablesState(){ }
+  function interact(){ return { ok:false, message:"Aucun objet interactif dans cette version." }; }
 
   return {
     wallMeshes,
@@ -322,9 +210,6 @@ export function createLabyrinthWorld(scene) {
     },
     spawn: new THREE.Vector3(-offsetX + cellSize * 1.5, 1.7, -offsetZ + cellSize * 1.5),
     dispose() {
-      for (const item of interactables) { scene.remove(item.object); if (item.frame) scene.remove(item.frame); if (item.light) scene.remove(item.light); }
-      for (const light of interactiveLights) scene.remove(light);
-      doorMaterial.dispose(); frameMaterial.dispose(); switchMaterial.dispose(); greenMaterial.dispose(); lockerMaterial.dispose();
       scene.remove(floor);
       floor.geometry.dispose();
       floor.material.dispose();
@@ -333,14 +218,9 @@ export function createLabyrinthWorld(scene) {
       ceilingMaterial.dispose();
       if (horizontalCables) scene.remove(horizontalCables);
       if (verticalCables) scene.remove(verticalCables);
-      scene.remove(puddles);
-      scene.remove(debris);scene.remove(crates);crateGeometry.dispose();crateMaterial.dispose();
+      scene.remove(glassShards); glassGeometry.dispose(); glassMaterial.dispose();
       cableGeometry.dispose();
       cableMaterial.dispose();
-      puddleGeometry.dispose();
-      puddleMaterial.dispose();
-      debrisGeometry.dispose();
-      debrisMaterial.dispose();
       for (const mesh of wallMeshes) {
         scene.remove(mesh);
       }
