@@ -209,6 +209,47 @@ export function createLabyrinthWorld(scene, { code = "0000", seed = code } = {})
     [9,3,"shelf",1],[11,8,"cabinet",-1],[13,5,"crate",1],[5,12,"desk",-1]
   ].forEach(args=>addFurniture(...args));
 
+  // Décor supplémentaire réparti dans les couloirs, avec une sélection
+  // déterministe pour que tous les joueurs voient les mêmes objets.
+  const furnitureSeedText=String(seed)+"-furniture";
+  let furnitureSeed=2166136261;
+  for(const char of furnitureSeedText){furnitureSeed^=char.charCodeAt(0);furnitureSeed=Math.imul(furnitureSeed,16777619);}
+  const furnitureRandom=()=>{furnitureSeed=(furnitureSeed+0x6D2B79F5)|0;let t=furnitureSeed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+  const furnitureCandidates=[];
+  for(let row=2;row<rows-2;row++){
+    for(let column=2;column<columns-2;column++){
+      if(LABYRINTH_LAYOUT[row][column]!=="0")continue;
+      if(Math.abs(row-1)+Math.abs(column-1)<4)continue;
+      if(Math.abs(row-(rows-2))+Math.abs(column-(columns-2))<4)continue;
+      // Évite les carrefours étroits : les meubles restent sur les côtés.
+      const openNeighbours=[
+        LABYRINTH_LAYOUT[row-1]?.[column]==="0",
+        LABYRINTH_LAYOUT[row+1]?.[column]==="0",
+        LABYRINTH_LAYOUT[row]?.[column-1]==="0",
+        LABYRINTH_LAYOUT[row]?.[column+1]==="0"
+      ].filter(Boolean).length;
+      if(openNeighbours<2)continue;
+      furnitureCandidates.push({row,column});
+    }
+  }
+  for(let i=furnitureCandidates.length-1;i>0;i--){
+    const j=Math.floor(furnitureRandom()*(i+1));
+    [furnitureCandidates[i],furnitureCandidates[j]]=[furnitureCandidates[j],furnitureCandidates[i]];
+  }
+  const extraFurnitureTypes=["cabinet","shelf","crate","desk","cabinet","crate"];
+  const placedFurniture=[];
+  let extraFurnitureCount=0;
+  for(const cell of furnitureCandidates){
+    if(extraFurnitureCount>=18)break;
+    const p=cellPosition(cell.row,cell.column);
+    if(placedFurniture.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<cellSize*1.55))continue;
+    const side=furnitureRandom()>.5?1:-1;
+    const type=extraFurnitureTypes[Math.floor(furnitureRandom()*extraFurnitureTypes.length)];
+    addFurniture(cell.row,cell.column,type,side);
+    placedFurniture.push(p);
+    extraFurnitureCount++;
+  }
+
   // Panneau d'indice : le code change à chaque démarrage de partie.
   const boardCanvas=document.createElement("canvas");boardCanvas.width=512;boardCanvas.height=256;
   const boardCtx=boardCanvas.getContext("2d");
