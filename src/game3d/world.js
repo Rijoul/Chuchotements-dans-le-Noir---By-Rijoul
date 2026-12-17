@@ -1,13 +1,20 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 import { GAME3D_CONFIG, LABYRINTH_LAYOUT } from "./config.js";
 
-export function createLabyrinthWorld(scene) {
+export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   const { cellSize, wallHeight, wallThickness } = GAME3D_CONFIG.world;
   const rows = LABYRINTH_LAYOUT.length;
   const columns = LABYRINTH_LAYOUT[0].length;
   const offsetX = (columns * cellSize) / 2;
   const offsetZ = (rows * cellSize) / 2;
   const wallMeshes = [];
+  const obstacleBoxes = [];
+  const propMeshes = [];
+  const propMaterials = [];
+  const propTextures = [];
+  function cellPosition(row, column) {
+    return { x: column * cellSize + cellSize / 2 - offsetX, z: row * cellSize + cellSize / 2 - offsetZ };
+  }
   // Textures procédurales de béton : aucun téléchargement d'assets requis.
   function makeConcreteTexture(base, seed, repeatX, repeatY) {
     const canvas=document.createElement("canvas");
@@ -147,6 +154,98 @@ export function createLabyrinthWorld(scene) {
   glassShards.receiveShadow = true;
   scene.add(glassShards);
 
+
+  // Mobilier d'un ancien complexe de maintenance : textures bois, métal peint et rouille.
+  function makePropTexture(kind, base) {
+    const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+    const ctx=canvas.getContext("2d");ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+    let seed=kind==="wood"?481:927;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    if(kind==="wood"){
+      for(let i=0;i<180;i++){ctx.strokeStyle="rgba(20,12,7,"+(.08+rnd()*.22)+")";ctx.lineWidth=1+rnd()*3;const y=rnd()*512;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(150,y-12,330,y+14,512,y+(rnd()-.5)*18);ctx.stroke();}
+      for(let i=0;i<90;i++){ctx.fillStyle="rgba(8,7,5,.18)";ctx.fillRect(rnd()*512,rnd()*512,2+rnd()*14,1+rnd()*3);}
+    }else{
+      for(let i=0;i<9000;i++){const a=.025+rnd()*.16;ctx.fillStyle=rnd()>.5?"rgba(210,220,205,"+a+")":"rgba(0,0,0,"+a+")";ctx.fillRect(rnd()*512,rnd()*512,1+rnd()*4,1+rnd()*3);}
+      for(let i=0;i<24;i++){const x=rnd()*512,y=rnd()*512;ctx.fillStyle="rgba(117,54,30,.28)";ctx.beginPath();ctx.ellipse(x,y,3+rnd()*15,2+rnd()*8,rnd()*3,0,Math.PI*2);ctx.fill();}
+    }
+    const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;propTextures.push(t);return t;
+  }
+  const woodMaterial=new THREE.MeshStandardMaterial({map:makePropTexture("wood","#514032"),color:0xb8a18a,roughness:.94});
+  const metalMaterial=new THREE.MeshStandardMaterial({map:makePropTexture("metal","#38423d"),color:0xc2c9c0,metalness:.68,roughness:.72});
+  const rustMaterial=new THREE.MeshStandardMaterial({map:makePropTexture("metal","#493b31"),color:0x9b765b,metalness:.42,roughness:.9});
+  propMaterials.push(woodMaterial,metalMaterial,rustMaterial);
+  function addPropBox(parent,geometry,material,x,y,z,cast=true){
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=cast;mesh.receiveShadow=true;parent.add(mesh);propMeshes.push(mesh);return mesh;
+  }
+  function addFurniture(row,column,type,side=1){
+    if(LABYRINTH_LAYOUT[row]?.[column]!=="0")return;
+    const p=cellPosition(row,column),g=new THREE.Group();g.position.set(p.x+side*1.35,0,p.z);scene.add(g);
+    if(type==="cabinet"){
+      addPropBox(g,new THREE.BoxGeometry(.92,1.9,.62),metalMaterial,0,.95,0);
+      for(let y=.62;y<1.65;y+=.48){addPropBox(g,new THREE.BoxGeometry(.72,.025,.025),rustMaterial,0,y,.322,false);addPropBox(g,new THREE.SphereGeometry(.035,8,6),rustMaterial,.28,y,.35,false);}
+      addPropBox(g,new THREE.BoxGeometry(.94,.07,.65),rustMaterial,0,1.91,0);
+    }else if(type==="shelf"){
+      for(const x of [-.62,.62])addPropBox(g,new THREE.BoxGeometry(.07,1.65,.55),rustMaterial,x,.84,0);
+      for(const y of [.18,.72,1.28,1.62])addPropBox(g,new THREE.BoxGeometry(1.34,.07,.62),metalMaterial,0,y,0);
+      addPropBox(g,new THREE.BoxGeometry(.38,.32,.38),woodMaterial,-.28,.94,-.04);
+      addPropBox(g,new THREE.BoxGeometry(.28,.22,.3),rustMaterial,.38,1.42,.02);
+    }else if(type==="desk"){
+      addPropBox(g,new THREE.BoxGeometry(1.35,.12,.72),woodMaterial,0,.82,0);
+      for(const x of [-.55,.55])for(const z of [-.25,.25])addPropBox(g,new THREE.BoxGeometry(.09,.8,.09),metalMaterial,x,.4,z);
+      addPropBox(g,new THREE.BoxGeometry(.48,.12,.42),rustMaterial,.28,.67,-.02);
+      const chair=new THREE.Group();chair.position.set(-.05,0,.78);g.add(chair);
+      addPropBox(chair,new THREE.BoxGeometry(.52,.12,.5),woodMaterial,0,.48,0);
+      addPropBox(chair,new THREE.BoxGeometry(.52,.62,.1),woodMaterial,0,.82,.22);
+      for(const x of [-.2,.2])for(const z of [-.18,.18])addPropBox(chair,new THREE.BoxGeometry(.06,.48,.06),metalMaterial,x,.24,z);
+    }else{
+      addPropBox(g,new THREE.BoxGeometry(.9,.78,.82),woodMaterial,0,.39,0);
+      for(const x of [-.3,0,.3])addPropBox(g,new THREE.BoxGeometry(.035,.72,.84),rustMaterial,x,.39,0,false);
+      addPropBox(g,new THREE.BoxGeometry(.94,.07,.86),woodMaterial,0,.8,0);
+    }
+    obstacleBoxes.push({x:p.x+side*1.35,z:p.z,halfX:type==="desk"?.78:.58,halfZ:type==="desk"?.55:.52});
+  }
+  [
+    [3,3,"cabinet",1],[3,10,"shelf",-1],[5,4,"crate",1],[7,10,"desk",-1],
+    [9,3,"shelf",1],[11,8,"cabinet",-1],[13,5,"crate",1],[5,12,"desk",-1]
+  ].forEach(args=>addFurniture(...args));
+
+  // Panneau d'indice : le code change à chaque démarrage de partie.
+  const boardCanvas=document.createElement("canvas");boardCanvas.width=512;boardCanvas.height=256;
+  const boardCtx=boardCanvas.getContext("2d");
+  boardCtx.fillStyle="#242923";boardCtx.fillRect(0,0,512,256);
+  boardCtx.strokeStyle="#8b9b8b";boardCtx.lineWidth=10;boardCtx.strokeRect(8,8,496,240);
+  boardCtx.fillStyle="#c5cabb";boardCtx.font="bold 34px monospace";boardCtx.textAlign="center";boardCtx.fillText("CODE DE SORTIE",256,72);
+  boardCtx.fillStyle="#e4d7a8";boardCtx.font="bold 82px monospace";boardCtx.fillText(String(code),256,174);
+  boardCtx.fillStyle="#9aa69a";boardCtx.font="20px monospace";boardCtx.fillText("MÉMORISEZ CE CODE",256,222);
+  const boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;propTextures.push(boardTexture);
+  const boardMaterial=new THREE.MeshStandardMaterial({map:boardTexture,roughness:.82,metalness:.12});
+  propMaterials.push(boardMaterial);
+  const boardPos=cellPosition(13,13);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(1.75,1.02,.12),woodMaterial);board.position.set(boardPos.x,1.62,boardPos.z);board.castShadow=true;scene.add(board);propMeshes.push(board);
+  const boardFace=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);boardFace.position.set(boardPos.x,1.63,boardPos.z-.071);scene.add(boardFace);propMeshes.push(boardFace);
+
+  // Porte de sortie verrouillée par un clavier à quatre chiffres, au fond du labyrinthe.
+  const exitCell=cellPosition(1,13),doorX=exitCell.x+cellSize/2-.16;
+  const exitGroup=new THREE.Group();exitGroup.position.set(doorX,0,exitCell.z);scene.add(exitGroup);
+  const frameMaterial=new THREE.MeshStandardMaterial({color:0x303a33,metalness:.72,roughness:.55});propMaterials.push(frameMaterial);
+  addPropBox(exitGroup,new THREE.BoxGeometry(.28,3.55,.18),frameMaterial,0,1.77,-1.25);
+  addPropBox(exitGroup,new THREE.BoxGeometry(.28,3.55,.18),frameMaterial,0,1.77,1.25);
+  addPropBox(exitGroup,new THREE.BoxGeometry(.28,.2,2.68),frameMaterial,0,3.48,0);
+  const doorPivot=new THREE.Group();doorPivot.position.set(0,0,-1.16);exitGroup.add(doorPivot);
+  const exitDoor=addPropBox(doorPivot,new THREE.BoxGeometry(.16,3.22,2.28),metalMaterial,0,1.61,1.16);
+  addPropBox(doorPivot,new THREE.BoxGeometry(.2,.2,.2),rustMaterial,-.02,1.55,2.12);
+  const keypadMaterial=new THREE.MeshStandardMaterial({color:0x111915,metalness:.7,roughness:.35,emissive:0x10251c,emissiveIntensity:.3});propMaterials.push(keypadMaterial);
+  const keypad=new THREE.Mesh(new THREE.BoxGeometry(.12,.48,.32),keypadMaterial);keypad.position.set(doorX-.42,1.35,exitCell.z+1.58);scene.add(keypad);propMeshes.push(keypad);
+  const exitSignCanvas=document.createElement("canvas");exitSignCanvas.width=256;exitSignCanvas.height=96;
+  const signCtx=exitSignCanvas.getContext("2d");signCtx.fillStyle="#14231b";signCtx.fillRect(0,0,256,96);signCtx.fillStyle="#b6d2b7";signCtx.font="bold 38px monospace";signCtx.textAlign="center";signCtx.fillText("SORTIE",128,62);
+  const signTexture=new THREE.CanvasTexture(exitSignCanvas);signTexture.colorSpace=THREE.SRGBColorSpace;propTextures.push(signTexture);
+  const signMaterial=new THREE.MeshStandardMaterial({map:signTexture,emissive:0x263e2b,emissiveIntensity:.4});propMaterials.push(signMaterial);
+  const exitSign=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.42),signMaterial);exitSign.position.set(doorX,3.85,exitCell.z);exitSign.rotation.y=Math.PI/2;scene.add(exitSign);propMeshes.push(exitSign);
+  let exitUnlocked=false;
+  function setExitUnlocked(value){exitUnlocked=Boolean(value);doorPivot.rotation.y=exitUnlocked?-1.35:0;keypadMaterial.emissive.setHex(exitUnlocked?0x1b8c43:0x10251c);}
+  function isExitBlocked(x,z){return !exitUnlocked&&Math.abs(x-doorX)<.82&&Math.abs(z-exitCell.z)<1.22;}
+  function getExitPosition(){return {x:doorX,z:exitCell.z};}
+  function getCodeBoardPosition(){return {x:boardPos.x,z:boardPos.z};}
+
   function getSpawnAssignments(playerUids, creatureUid) {
     const cells=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){if(LABYRINTH_LAYOUT[row][column]!=="0")continue;const p=cellPosition(row,column);cells.push({x:p.x,y:GAME3D_CONFIG.player.eyeHeight,z:p.z,row,column});}
     const ids=[...new Set((playerUids||[]).filter(id=>typeof id==="string"))].sort(),humans=ids.filter(id=>id!==creatureUid),chosen=[],out={};
@@ -155,6 +254,11 @@ export function createLabyrinthWorld(scene) {
   }
   return {
     wallMeshes,
+    obstacleBoxes,
+    isExitBlocked,
+    setExitUnlocked,
+    getExitPosition,
+    getCodeBoardPosition,
     getSpawnAssignments,
     bounds: {
       minX: -offsetX,
@@ -171,6 +275,10 @@ export function createLabyrinthWorld(scene) {
       ceiling.geometry.dispose();
       ceilingMaterial.dispose();
       scene.remove(glassShards); glassGeometry.dispose(); glassMaterial.dispose();
+      for(const mesh of propMeshes){scene.remove(mesh);mesh.geometry.dispose();}
+      for(const material of propMaterials)material.dispose();
+      for(const texture of propTextures)texture.dispose();
+      scene.remove(exitGroup);
       for (const mesh of wallMeshes) {
         scene.remove(mesh);
       }
