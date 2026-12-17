@@ -763,17 +763,22 @@ function renderLobbies(lobbies) {
     const name = document.createElement("strong");
     name.textContent = lobby.hostName || "Joueur";
     const meta = document.createElement("small");
-    meta.textContent = "Salon public · En attente";
+    meta.textContent = "Salon public";
     info.append(name, meta);
 
     const count = document.createElement("span");
     count.className = "lobby-count";
-    count.textContent = `${lobby.playerCount || 1}/8`;
+    count.textContent = `${lobby.playerCount || 1} / 8`;
+
+    const status = document.createElement("span");
+    status.className = "lobby-status";
+    status.textContent = "En attente";
 
     const join = document.createElement("button");
     join.className = "button button-secondary";
     join.type = "button";
-    join.textContent = "Rejoindre";
+    join.setAttribute("aria-label", `Rejoindre ${lobby.hostName || "ce salon"}`);
+    join.textContent = "›";
     join.disabled = (lobby.playerCount || 1) >= 8;
     join.addEventListener("click", async () => {
       join.disabled = true;
@@ -786,7 +791,7 @@ function renderLobbies(lobbies) {
         join.disabled = false;
       }
     });
-    card.append(info, count, join);
+    card.append(info, count, status, join);
     lobbyList.append(card);
   }
 }
