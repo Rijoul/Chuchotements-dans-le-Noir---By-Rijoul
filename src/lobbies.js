@@ -109,7 +109,7 @@ export async function joinLobby(lobbyId) {
   });
 }
 
-export async function startLobbyGame(lobbyId, creatureUid) {
+export async function startLobbyGame(lobbyId) {
   const user = await playerReady;
   const lobbyRef = doc(db, "lobbies", lobbyId);
 
@@ -126,9 +126,6 @@ export async function startLobbyGame(lobbyId, creatureUid) {
     }
 
     const playerUids = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
-    if (typeof creatureUid !== "string" || !playerUids.includes(creatureUid)) {
-      throw new Error("Choisissez un joueur présent dans le salon pour incarner la créature.");
-    }
     if (playerUids.length < 3) {
       throw new Error("Il faut au minimum 3 joueurs pour démarrer.");
     }
@@ -136,10 +133,11 @@ export async function startLobbyGame(lobbyId, creatureUid) {
       throw new Error("Le salon dépasse le nombre maximal de joueurs.");
     }
 
+    const selectedCreatureUid = playerUids[Math.floor(Math.random() * playerUids.length)];
     const gameCode=String(Math.floor(Math.random()*10000)).padStart(4,"0");
     transaction.update(lobbyRef, {
       status: "in_progress",
-      creatureUid,
+      creatureUid: selectedCreatureUid,
       gameCode,
       updatedAt: serverTimestamp()
     });
