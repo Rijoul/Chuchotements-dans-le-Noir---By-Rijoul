@@ -791,6 +791,11 @@ function renderLobbies(lobbies) {
   for (const lobby of lobbies) {
     const card = document.createElement("article");
     card.className = "lobby-card";
+    card.tabIndex = (lobby.playerCount || 1) >= 8 ? -1 : 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `Rejoindre le salon de ${lobby.hostName || "ce joueur"}`);
+    const isFull = (lobby.playerCount || 1) >= 8;
+    card.classList.toggle("is-full", isFull);
     const info = document.createElement("div");
     info.className = "lobby-info";
     const name = document.createElement("strong");
@@ -814,17 +819,36 @@ function renderLobbies(lobbies) {
     join.type = "button";
     join.setAttribute("aria-label", `Rejoindre ${lobby.hostName || "ce salon"}`);
     join.textContent = "›";
-    join.disabled = (lobby.playerCount || 1) >= 8;
-    join.addEventListener("click", async () => {
+    join.disabled = isFull;
+    const enterLobby = async () => {
+      if (isFull || card.dataset.joining === "true") return;
+      card.dataset.joining = "true";
       join.disabled = true;
+      card.classList.add("is-joining");
       try {
         await joinLobby(lobby.id);
         await showRoom(lobby.id);
       } catch (error) {
         window.alert(error.message || "Impossible de rejoindre ce salon.");
       } finally {
-        join.disabled = false;
+        card.dataset.joining = "false";
+        card.classList.remove("is-joining");
+        join.disabled = isFull;
       }
+    };
+    card.addEventListener("click", event => {
+      if (event.target.closest("button")) return;
+      enterLobby();
+    });
+    card.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      if (event.target.closest("button")) return;
+      event.preventDefault();
+      enterLobby();
+    });
+    join.addEventListener("click", event => {
+      event.stopPropagation();
+      enterLobby();
     });
     card.append(info, count, status, join);
     lobbyList.append(card);
