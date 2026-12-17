@@ -147,24 +147,14 @@ export function createLabyrinthWorld(scene) {
   glassShards.receiveShadow = true;
   scene.add(glassShards);
 
-  // Les objets interactifs ont été retirés : le décor est purement visuel.
-  const interactables = [];
-
   function getSpawnAssignments(playerUids, creatureUid) {
     const cells=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){if(LABYRINTH_LAYOUT[row][column]!=="0")continue;const p=cellPosition(row,column);cells.push({x:p.x,y:GAME3D_CONFIG.player.eyeHeight,z:p.z,row,column});}
     const ids=[...new Set((playerUids||[]).filter(id=>typeof id==="string"))].sort(),humans=ids.filter(id=>id!==creatureUid),chosen=[],out={};
     for(const uid of humans){let best=null,scoreBest=-Infinity;for(const cell of cells){if(chosen.some(p=>Math.hypot(p.x-cell.x,p.z-cell.z)<cellSize*1.25))continue;const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):((cell.row*17+cell.column*31+uid.length*13)%97);if(score>scoreBest){scoreBest=score;best=cell;}}if(!best)best=cells[(ids.indexOf(uid)*7)%cells.length];chosen.push(best);out[uid]={x:best.x,y:GAME3D_CONFIG.player.eyeHeight,z:best.z,yaw:Math.PI};}
     if(creatureUid&&ids.includes(creatureUid)){let best=null,scoreBest=-Infinity;for(const cell of cells){const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):0;if(score>scoreBest){scoreBest=score;best=cell;}}if(best)out[creatureUid]={x:best.x,y:1.92,z:best.z,yaw:Math.PI};}return out;
   }
-  function getInteractablesState(){ return []; }
-  function applyInteractablesState(){ }
-  function interact(){ return { ok:false, message:"Aucun objet interactif dans cette version." }; }
-
   return {
     wallMeshes,
-    getInteractablesState,
-    applyInteractablesState,
-    interact,
     getSpawnAssignments,
     bounds: {
       minX: -offsetX,
@@ -181,8 +171,6 @@ export function createLabyrinthWorld(scene) {
       ceiling.geometry.dispose();
       ceilingMaterial.dispose();
       scene.remove(glassShards); glassGeometry.dispose(); glassMaterial.dispose();
-      cableGeometry.dispose();
-      cableMaterial.dispose();
       for (const mesh of wallMeshes) {
         scene.remove(mesh);
       }
