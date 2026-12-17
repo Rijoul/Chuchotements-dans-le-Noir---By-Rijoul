@@ -1521,3 +1521,18 @@ body:not(.is-playing) #home-menu [hidden]{display:none!important}
 @keyframes roulette-drift{to{transform:translate3d(4%,2%,0) rotate(360deg)}}
 @media(max-width:600px){.roulette-content{width:94vw;padding:20px 10px}.roulette-content h2{margin:18px 0 26px}.roulette-wheel{min-height:118px;border-radius:22px}.roulette-player{font-size:clamp(25px,8vw,42px)}.roulette-kicker{font-size:9px;letter-spacing:.3em}.creature-roulette p{font-size:10px;letter-spacing:.18em}}
 @media(prefers-reduced-motion:reduce){.roulette-atmosphere,.roulette-content{animation:none!important}}
+
+
+/* Les cartes entières des salons publics sont cliquables */
+body:not(.is-playing) #public-lobbies-panel .lobby-card[role="button"]{
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+body:not(.is-playing) #public-lobbies-panel .lobby-card[role="button"]:focus-visible{
+  outline:2px solid #f1d7b5;
+  outline-offset:3px;
+}
+body:not(.is-playing) #public-lobbies-panel .lobby-card.is-joining{
+  opacity:.65;pointer-events:none;
+}
+body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allowed;opacity:.55}
