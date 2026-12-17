@@ -4,6 +4,7 @@ import { createLabyrinthWorld } from "./world.js";
 import { createFirstPersonControls } from "./controls.js";
 import { createFlashlight } from "./lighting.js";
 import { createRemoteHuman, createRemoteCreature } from "./characters.js";
+import { createAcousticVision } from "./acoustics.js";
 
 export function createLabyrinthGame3D(container) {
   if (!(container instanceof HTMLElement)) {
@@ -40,6 +41,7 @@ export function createLabyrinthGame3D(container) {
   scene.add(flashlight.ambient);
   scene.add(camera);
   const controls = createFirstPersonControls(camera, renderer.domElement, world);
+  const acousticVision = createAcousticVision(scene, camera, renderer, container, world);
 
   const remoteCharacters = new Map();
   function updateRemotePlayers(players) {
@@ -55,6 +57,7 @@ export function createLabyrinthGame3D(container) {
         remoteCharacters.set(player.uid,character);
       }
       character.update(player);
+      character.group.visible = !creatureMode && player.hidden !== true;
     }
     for (const [uid, character] of remoteCharacters) {
       if (!active.has(uid)) { character.dispose(); remoteCharacters.delete(uid); }
@@ -64,6 +67,10 @@ export function createLabyrinthGame3D(container) {
   let creatureMode=false;
   let hiddenInLocker=false;
   let flashlightUserEnabled=true;
+  let lastEchoAt=0;
+  function getPlayerState(){return {...controls.getPlayerState(),echoAt:lastEchoAt};}
+  function emitEcho(){if(!creatureMode)return false;lastEchoAt=Date.now();return acousticVision.emitEcho();}
+  function emitFootstep(){acousticVision.emitFootstep();}
   function interact(){
     const result=world.interact(controls.getPlayerState());
     if(result.ok && result.type==="hideout"){
@@ -73,10 +80,15 @@ export function createLabyrinthGame3D(container) {
     return result;
   }
   function getWorldState(){return world.getInteractablesState();}
+  function setPlayerSpawn(p){if(p&&[p.x,p.y,p.z].every(Number.isFinite))controls.setPosition(p);}
+  function setHidden(v){hiddenInLocker=Boolean(v);controls.setHidden(hiddenInLocker);}
+  function getSpawnAssignments(ids,creature){return world.getSpawnAssignments(ids,creature);}
   function applyWorldState(states){world.applyInteractablesState(states);}
   function setCreatureMode(enabled){
     creatureMode=Boolean(enabled);
     controls.setCreatureMode(creatureMode);
+    acousticVision.setEnabled(creatureMode);
+    for (const character of remoteCharacters.values()) character.group.visible = !creatureMode;
     flashlight.setEnabled(flashlightUserEnabled && !creatureMode);
   }
   function setFlashlightEnabled(enabled){
@@ -108,6 +120,7 @@ export function createLabyrinthGame3D(container) {
     previousTime = time;
     const moving=controls.update(delta);
     movementListener(moving,time);
+    acousticVision.update(time);
     renderer.render(scene, camera);
     frameId = requestAnimationFrame(frame);
   }
@@ -119,12 +132,17 @@ export function createLabyrinthGame3D(container) {
     renderer,
     world,
     controls,
-    getPlayerState: controls.getPlayerState,
+    getPlayerState,
     updateRemotePlayers,
     interact,
     getWorldState,
     applyWorldState,
+    setPlayerSpawn,
+    setHidden,
+    getSpawnAssignments,
     setCreatureMode,
+    emitEcho,
+    emitFootstep,
     setFlashlightEnabled,
     setMovementListener(callback){movementListener=typeof callback==="function"?callback:()=>{};},
     destroy() {
@@ -137,6 +155,7 @@ export function createLabyrinthGame3D(container) {
       for (const character of remoteCharacters.values()) character.dispose();
       remoteCharacters.clear();
       flashlight.dispose();
+      acousticVision.dispose();
       world.dispose();
       scene.remove(flashlight.ambient);
       scene.remove(camera);

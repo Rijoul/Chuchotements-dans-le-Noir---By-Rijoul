@@ -63,6 +63,10 @@ let gameEscaped = false;
 
 
 const footstepSoundButton = document.querySelector("#footstep-sound");
+const creatureEchoButton = document.querySelector("#creature-echo");
+let echoCooldownTimer = null;
+let lastCreatureStep = 0;
+const remoteSoundTimes = new Map();
 const footstepVolume = document.querySelector("#footstep-volume");
 let audioContext = null, footstepNoiseBuffer = null, footstepEnabled = true, lastStepTime = 0;
 function unlockGameAudio(){
@@ -80,7 +84,49 @@ function playFootstep(){
  src.connect(filter);filter.connect(gain);gain.connect(audioContext.destination);src.start(t);src.stop(t+.17);
  const osc=audioContext.createOscillator(),body=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(90+Math.random()*25,t);osc.frequency.exponentialRampToValueAtTime(45,t+.1);body.gain.setValueAtTime(vol*.3,t);body.gain.exponentialRampToValueAtTime(.001,t+.12);osc.connect(body);body.connect(audioContext.destination);osc.start(t);osc.stop(t+.13);
 }
-function updateFootsteps(timestamp,moving){if(!moving||gameEscaped){lastStepTime=0;return;}if(!lastStepTime||timestamp-lastStepTime>(realtimeUid===creatureUid?330:460)){playFootstep();lastStepTime=timestamp;}}
+function updateFootsteps(timestamp,moving){
+ if(!moving||gameEscaped){lastStepTime=0;lastCreatureStep=0;return;}
+ const interval=realtimeUid===creatureUid?330:460;
+ if(!lastStepTime||timestamp-lastStepTime>interval){
+  playFootstep();
+  if(realtimeUid===creatureUid&&timestamp-lastCreatureStep>470){game3d?.emitFootstep();lastCreatureStep=timestamp;}
+  lastStepTime=timestamp;
+ }
+}
+function playAcousticTone(distance=0,relative=0,kind="echo"){
+ if(!audioContext||audioContext.state!=="running")return;
+ const t=audioContext.currentTime;
+ const attenuation=Math.max(0,1-distance/(kind==="echo"?42:24));
+ const gain=audioContext.createGain(),osc=audioContext.createOscillator();
+ const panner=audioContext.createStereoPanner?audioContext.createStereoPanner():null;
+ const volume=(kind==="echo" ? .24 : .11)*attenuation*attenuation;
+ osc.type=kind==="echo"?"sine":"triangle";
+ osc.frequency.setValueAtTime(kind==="echo"?180:72,t);
+ osc.frequency.exponentialRampToValueAtTime(kind==="echo"?680:48,t+(kind==="echo"?.48:.12));
+ gain.gain.setValueAtTime(Math.max(.001,volume),t);
+ gain.gain.exponentialRampToValueAtTime(.001,t+(kind==="echo"?.62:.16));
+ if(panner){panner.pan.value=Math.max(-1,Math.min(1,Math.sin(relative)));osc.connect(gain);gain.connect(panner);panner.connect(audioContext.destination);}
+ else{osc.connect(gain);gain.connect(audioContext.destination);}
+ osc.start(t);osc.stop(t+(kind==="echo"?.64:.18));
+}
+function playRemoteAcoustic(uid,state){
+ const now=Date.now(),previous=remoteSoundTimes.get(uid)||0;
+ if(state.hidden===true||state.moving!==true||realtimeUid!==creatureUid||now-previous<430)return;
+ const local=game3d?.getPlayerState();if(!local)return;
+ const dx=state.x-local.x,dz=state.z-local.z,distance=Math.hypot(dx,dz);
+ const forwardX=-Math.sin(local.yaw),forwardZ=-Math.cos(local.yaw);
+ const right=forwardX*dz-forwardZ*dx,dot=forwardX*dx+forwardZ*dz;
+ playAcousticTone(distance,Math.atan2(right,dot),"step");
+ remoteSoundTimes.set(uid,now);
+}
+function playRemoteEcho(uid,state){
+ const at=Number(state.echoAt)||0;if(!at)return;
+ const key="echo:"+uid,previous=remoteSoundTimes.get(key)||0;if(at===previous)return;
+ const local=game3d?.getPlayerState();
+ if(local){const dx=state.x-local.x,dz=state.z-local.z,dist=Math.hypot(dx,dz),fx=-Math.sin(local.yaw),fz=-Math.cos(local.yaw);playAcousticTone(dist,Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),"echo");}
+ remoteSoundTimes.set(key,at);
+}
+function updateCreatureControls(){if(creatureEchoButton)creatureEchoButton.hidden=!game3d||realtimeUid!==creatureUid;}
 function unlockAudioFromGesture(){
  const AudioCtor=window.AudioContext||window.webkitAudioContext;
  if(!AudioCtor)return;
@@ -128,7 +174,10 @@ function attachRtcData(peerUid,channel,hostSide){
     const x=Number(s.x),y=Number(s.y),z=Number(s.z),yaw=Number(s.yaw),pitch=Number(s.pitch);
     const b=game3d.world.bounds;
     if(![x,y,z,yaw,pitch].every(Number.isFinite)||x<b.minX+0.4||x>b.maxX-0.4||z<b.minZ+0.4||z>b.maxZ-0.4||y<0.5||y>2.5)return;
-    remotePlayers.set(peerUid,{x,y,z,yaw,pitch,role:peerUid===creatureUid?"creature":"human",lastSeen:Date.now()});
+    const previous=remotePlayers.get(peerUid);
+    const incoming={x,y,z,yaw,pitch,role:peerUid===creatureUid?"creature":"human",moving:s.moving===true,sprinting:s.sprinting===true,hidden:s.hidden===true,echoAt:Number(s.echoAt)||0};
+    playRemoteAcoustic(peerUid,incoming);playRemoteEcho(peerUid,incoming);
+    remotePlayers.set(peerUid,{...incoming,lastSeen:Date.now(),heardFootstepAt:previous?.heardFootstepAt||0});
     game3d.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p})));
    }else{
     const x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
@@ -151,6 +200,8 @@ function attachRtcData(peerUid,channel,hostSide){
    if(typeof packet.creatureUid==="string"){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
+    updateCreatureControls();
+  updateCreatureControls();
    }
    const seen=new Set();
    for(const p of packet.players||[]){
@@ -158,7 +209,9 @@ function attachRtcData(peerUid,channel,hostSide){
     if(game3d){
      const x=Number(p.x),y=Number(p.y),z=Number(p.z),yaw=Number(p.yaw),pitch=Number(p.pitch);
      if(![x,y,z,yaw,pitch].every(Number.isFinite))continue;
-     seen.add(p.uid);remotePlayers.set(p.uid,{x,y,z,yaw,pitch,role:p.role==="creature"?"creature":"human",lastSeen:Date.now()});
+     const incoming={x,y,z,yaw,pitch,role:p.role==="creature"?"creature":"human",moving:p.moving===true,sprinting:p.sprinting===true,hidden:p.hidden===true,echoAt:Number(p.echoAt)||0};
+     playRemoteAcoustic(p.uid,incoming);playRemoteEcho(p.uid,incoming);
+     seen.add(p.uid);remotePlayers.set(p.uid,{...incoming,lastSeen:Date.now()});
     }else{
      const x=Number(p.x),y=Number(p.y),angle=Number(p.angle);
      if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle))continue;
@@ -323,6 +376,7 @@ async function showGameScreen(lobby){
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
   game3d.setMovementListener((moving,timestamp)=>updateFootsteps(timestamp,moving));
+  updateCreatureControls();
   setNetworkStatus("Labyrinthe 3D actif — commandes tactiles disponibles sur mobile.");
  } catch(error) {
   console.error("Initialisation 3D impossible :",error);
@@ -334,6 +388,9 @@ async function showGameScreen(lobby){
 }
 function stopGameScreen(){
  stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
+ if(echoCooldownTimer!==null){clearTimeout(echoCooldownTimer);echoCooldownTimer=null;}
+ if(creatureEchoButton){creatureEchoButton.hidden=true;creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}
+ remoteSoundTimes.clear();lastCreatureStep=0;
  if(game3d){game3d.destroy();game3d=null;}
  if(game3dContainer){game3dContainer.hidden=true;game3dContainer.replaceChildren();}
  gameCanvas.hidden=false;
@@ -361,6 +418,16 @@ window.addEventListener("keydown",event=>{
  if(event.code==="KeyE"&&!gameScreen.hidden){event.preventDefault();performWorldInteraction();}
 });
 document.querySelector("#interact-button")?.addEventListener("click",performWorldInteraction);
+
+creatureEchoButton?.addEventListener("click",()=>{
+ if(!game3d||realtimeUid!==creatureUid||!game3d.emitEcho())return;
+ playAcousticTone(0,0,"echo");
+ creatureEchoButton.disabled=true;creatureEchoButton.textContent="ÉCHO EN RECHARGE";
+ const hint=document.querySelector("#game-hint");
+ if(hint)hint.textContent="Votre écho révèle les sons proches pendant quelques secondes.";
+ if(echoCooldownTimer!==null)clearTimeout(echoCooldownTimer);
+ echoCooldownTimer=setTimeout(()=>{if(creatureEchoButton){creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}echoCooldownTimer=null;},8000);
+});
 
 flashlightToggle?.addEventListener("click",()=>{flashlightEnabled=!flashlightEnabled;game3d?.setFlashlightEnabled(flashlightEnabled);flashlightToggle.textContent=flashlightEnabled?"LAMPE : ACTIVÉE":"LAMPE : ÉTEINTE";flashlightToggle.setAttribute("aria-pressed",String(flashlightEnabled));});
 

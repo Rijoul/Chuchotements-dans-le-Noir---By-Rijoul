@@ -18,6 +18,7 @@ export function createFirstPersonControls(camera, domElement, world) {
   let disposed = false;
   let creatureMode = false;
   let hidden = false;
+  let movingNow = false;
   const touchState={forward:false,backward:false,left:false,right:false};
   let lookPointer=null,lastTouchX=0,lastTouchY=0;
 
@@ -81,14 +82,14 @@ export function createFirstPersonControls(camera, domElement, world) {
 
   function update(delta) {
     camera.rotation.set(pitch, yaw, 0, "YXZ");
-    if (hidden) return false;
+    if (hidden) { movingNow = false; return false; }
     const forwardInput = Number(keys.has("KeyW") || keys.has("KeyZ") || keys.has("ArrowUp") || touchState.forward) -
       Number(keys.has("KeyS") || keys.has("ArrowDown") || touchState.backward);
     const sideInput = Number(keys.has("KeyD")) - Number(keys.has("KeyA") || keys.has("KeyQ"));
     const turnRight = keys.has("ArrowRight") || touchState.right;
     const turnLeft = keys.has("ArrowLeft") || touchState.left;
     if (turnRight || turnLeft) yaw += (Number(turnRight) - Number(turnLeft)) * delta * 1.8;
-    if (!forwardInput && !sideInput) return false;
+    if (!forwardInput && !sideInput) { movingNow = false; return false; }
 
     const speed = GAME3D_CONFIG.player.moveSpeed * (creatureMode ? 1.7 : 1) *
       (keys.has("ShiftLeft") || keys.has("ShiftRight") ? GAME3D_CONFIG.player.sprintMultiplier : 1);
@@ -101,10 +102,12 @@ export function createFirstPersonControls(camera, domElement, world) {
     const nextZ = camera.position.z + direction.z;
     if (!isBlocked(nextX, camera.position.z)) camera.position.x = nextX;
     if (!isBlocked(camera.position.x, nextZ)) camera.position.z = nextZ;
+    movingNow = true;
     return true;
   }
 
-  function getPlayerState() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch }; }
+  function getPlayerState() { return { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw, pitch, hidden, moving: movingNow, sprinting: keys.has("ShiftLeft") || keys.has("ShiftRight") }; }
+  function setPosition(p){camera.position.set(p.x,p.y,p.z);yaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;pitch=0;}
   function setHidden(enabled) {
     hidden=Boolean(enabled);
     camera.position.y=hidden?0.72:(creatureMode?1.92:GAME3D_CONFIG.player.eyeHeight);
@@ -132,5 +135,5 @@ export function createFirstPersonControls(camera, domElement, world) {
     for(const h of touchHandlers){h.button.removeEventListener("pointerdown",h.down);h.button.removeEventListener("pointerup",h.up);h.button.removeEventListener("pointercancel",h.up);h.button.removeEventListener("lostpointercapture",h.up);}
   }
 
-  return { update, dispose, getPlayerState, setCreatureMode, setHidden, get locked() { return locked; } };
+  return { update, dispose, getPlayerState, setPosition, setCreatureMode, setHidden, get locked() { return locked; } };
 }

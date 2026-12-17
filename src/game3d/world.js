@@ -212,6 +212,11 @@ export function createLabyrinthWorld(scene) {
   });
   debris.instanceMatrix.needsUpdate = true;
   scene.add(debris);
+  const crateGeometry=new THREE.BoxGeometry(0.52,0.42,0.48),crateMaterial=new THREE.MeshStandardMaterial({color:0x343a32,roughness:0.96}),crateCells=[];
+  for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++)if(LABYRINTH_LAYOUT[row][column]==="0"&&detailRandom()>0.91)crateCells.push([row,column]);
+  const crates=new THREE.InstancedMesh(crateGeometry,crateMaterial,crateCells.length);
+  crateCells.forEach(([row,column],index)=>{dummy.position.set(column*cellSize+cellSize*(detailRandom()>.5?.24:.76)-offsetX,.21,row*cellSize+cellSize*(detailRandom()>.5?.24:.76)-offsetZ);dummy.rotation.set(0,detailRandom()*Math.PI,0);dummy.updateMatrix();crates.setMatrixAt(index,dummy.matrix);});
+  crates.instanceMatrix.needsUpdate=true;scene.add(crates);
 
 
   // Décor interactif : portes, interrupteurs et armoires de dissimulation.
@@ -272,6 +277,15 @@ export function createLabyrinthWorld(scene) {
   addHideout(7, 3);
   addHideout(13, 10);
 
+  function getSpawnAssignments(playerUids, creatureUid) {
+    const cells=[];for(let row=1;row<rows-1;row++)for(let column=1;column<columns-1;column++){if(LABYRINTH_LAYOUT[row][column]!=="0")continue;const p=cellPosition(row,column);cells.push({x:p.x,y:GAME3D_CONFIG.player.eyeHeight,z:p.z,row,column});}
+    const ids=[...new Set((playerUids||[]).filter(id=>typeof id==="string"))].sort(),humans=ids.filter(id=>id!==creatureUid),chosen=[],out={};
+    for(const uid of humans){let best=null,scoreBest=-Infinity;for(const cell of cells){if(chosen.some(p=>Math.hypot(p.x-cell.x,p.z-cell.z)<cellSize*1.25))continue;const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):((cell.row*17+cell.column*31+uid.length*13)%97);if(score>scoreBest){scoreBest=score;best=cell;}}if(!best)best=cells[(ids.indexOf(uid)*7)%cells.length];chosen.push(best);out[uid]={x:best.x,y:GAME3D_CONFIG.player.eyeHeight,z:best.z,yaw:Math.PI};}
+    if(creatureUid&&ids.includes(creatureUid)){let best=null,scoreBest=-Infinity;for(const cell of cells){const score=chosen.length?Math.min(...chosen.map(p=>Math.hypot(p.x-cell.x,p.z-cell.z))):0;if(score>scoreBest){scoreBest=score;best=cell;}}if(best)out[creatureUid]={x:best.x,y:1.92,z:best.z,yaw:Math.PI};}return out;
+  }
+  function getInteractablesState(){return interactables.filter(item=>item.type==="door").map(item=>({id:item.id,type:item.type,opened:item.opened===true,on:item.on===true}));}
+  function applyInteractablesState(states){if(!Array.isArray(states))return;for(const state of states){const item=interactables.find(entry=>entry.id===state?.id);if(!item||item.type!==state.type)continue;if(item.type==="door"&&typeof state.opened==="boolean"){item.opened=state.opened;item.object.rotation.y=item.closedRotation+(item.opened?-Math.PI/2:0);}else if(item.type==="switch"&&typeof state.on==="boolean"){item.on=state.on;item.light.intensity=item.on?3.2:0;item.object.material=item.on?frameMaterial:greenMaterial;}}}
+
   function interact(position) {
     let nearest = null, nearestDistance = 2.8;
     for (const item of interactables) {
@@ -299,6 +313,7 @@ export function createLabyrinthWorld(scene) {
     getInteractablesState,
     applyInteractablesState,
     interact,
+    getSpawnAssignments,
     bounds: {
       minX: -offsetX,
       maxX: offsetX,
@@ -319,7 +334,7 @@ export function createLabyrinthWorld(scene) {
       if (horizontalCables) scene.remove(horizontalCables);
       if (verticalCables) scene.remove(verticalCables);
       scene.remove(puddles);
-      scene.remove(debris);
+      scene.remove(debris);scene.remove(crates);crateGeometry.dispose();crateMaterial.dispose();
       cableGeometry.dispose();
       cableMaterial.dispose();
       puddleGeometry.dispose();
