@@ -95,13 +95,16 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   }
 
   function getSurfaceMeshes() {
-    // Les meshes statiques du décor sont des enfants directs de la scène.
-    // Les avatars distants et les effets acoustiques sont dans des groupes ou exclus.
-    return scene.children.filter(object =>
-      object.isMesh && object !== surfaceReveal &&
-      object.userData.acousticEffect !== true &&
-      object.visible !== false
-    );
+    // Recherche récursive : le décor peut être rangé dans des groupes Three.js.
+    // Les personnages distants sont masqués en mode créature par le moteur.
+    const meshes = [];
+    scene.traverse(object => {
+      if (object.isMesh && object !== surfaceReveal &&
+          object.userData.acousticEffect !== true && object.visible !== false) {
+        meshes.push(object);
+      }
+    });
+    return meshes;
   }
 
   function update(now) {
@@ -139,7 +142,9 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
         const hit = hits[0];
         const point = hit.point;
         const surfaceDistance = cameraOrigin.distanceTo(point);
-        let strength = 0;
+        // Visibilité de secours : même sans impulsion, la créature distingue
+        // faiblement les reliefs proches au lieu d'avoir un écran noir.
+        let strength = Math.max(0, 0.20 * (1 - surfaceDistance / 52));
         let revealColor = colorBlue;
         let sourceForPoint = null;
 
@@ -183,7 +188,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
           }
         }
 
-        if (strength < 0.055) continue;
+        if (strength < 0.035) continue;
         const p = used * 3;
         positions[p] = point.x;
         positions[p + 1] = point.y;
