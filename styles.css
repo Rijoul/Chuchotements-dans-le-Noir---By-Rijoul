@@ -1587,3 +1587,10 @@ body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allow
 #join-name-dialog .modal-card input{border-radius:14px}
 #join-name-dialog .modal-card .button{border-radius:999px}
 @media(min-width:701px){#sleep-player:not([hidden]),#wake-player:not([hidden]){display:inline-flex!important}}
+
+/* Action de retour à l'accueil dans l'écran de fin */
+.game-end-home-button{pointer-events:auto;position:relative;z-index:4;display:inline-flex;align-items:center;justify-content:center;margin:30px auto 0;min-width:min(270px,78vw);min-height:50px;padding:14px 26px;border:1px solid rgba(205,224,208,.42);border-radius:999px;background:rgba(222,239,225,.12);color:#f1f5f0;cursor:pointer;box-shadow:0 10px 34px rgba(0,0,0,.32);letter-spacing:.12em;font:11px "DM Mono",monospace;transition:background .2s ease,transform .2s ease,border-color .2s ease}
+.game-end-home-button:hover{background:rgba(222,239,225,.22);border-color:rgba(205,224,208,.8);transform:translateY(-2px)}
+.game-end-home-button:disabled{opacity:.55;cursor:wait;transform:none}
+.game-end-content{pointer-events:none}
+.game-end-content .game-end-home-button{pointer-events:auto}
