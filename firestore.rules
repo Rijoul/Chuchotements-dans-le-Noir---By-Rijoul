@@ -131,7 +131,10 @@ service cloud.firestore {
             && request.resource.data.creatureUid is string
             && request.resource.data.creatureUid in resource.data.playerUids
             && request.resource.data.gameCode is string
-            && request.resource.data.gameCode.matches('^[0-9]{4}
+            && request.resource.data.gameCode.matches('^[0-9]{4}$')
+          )
+          ||
+          (
             request.resource.data.status in ['closed', 'finished']
             && resource.data.status in ['waiting', 'in_progress']
             && request.resource.data.get('creatureUid', null)
@@ -141,7 +144,6 @@ service cloud.firestore {
           )
         );
     }
-
     match /lobbies/{lobbyId} {
       // Un salon privé est accessible uniquement si son code est connu.
       allow get: if signedIn()
