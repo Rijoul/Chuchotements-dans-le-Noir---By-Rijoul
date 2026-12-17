@@ -20,7 +20,7 @@ export function createFirstPersonControls(camera, domElement, world) {
   let hidden = false;
   let disabled = false;
   let movingNow = false;
-  const touchState={forward:false,backward:false,left:false,right:false};
+  const touchState={forward:false,backward:false};
   let lookPointer=null,lastTouchX=0,lastTouchY=0;
 
   camera.position.copy(world.spawn);
@@ -50,7 +50,7 @@ export function createFirstPersonControls(camera, domElement, world) {
   const touchHandlers=[];
   for(const button of touchButtons){
     const dir=button.dataset.dir;
-    const set=(pressed,event)=>{event?.preventDefault();if(dir==="up")touchState.forward=pressed;if(dir==="down")touchState.backward=pressed;if(dir==="left")touchState.left=pressed;if(dir==="right")touchState.right=pressed;};
+    const set=(pressed,event)=>{event?.preventDefault();if(dir==="up")touchState.forward=pressed;if(dir==="down")touchState.backward=pressed;};
     const down=e=>set(true,e),up=e=>set(false,e);
     button.addEventListener("pointerdown",down);button.addEventListener("pointerup",up);button.addEventListener("pointercancel",up);button.addEventListener("lostpointercapture",up);
     button.addEventListener("contextmenu",e=>e.preventDefault());
@@ -86,8 +86,8 @@ export function createFirstPersonControls(camera, domElement, world) {
     const forwardInput = Number(keys.has("KeyW") || keys.has("KeyZ") || keys.has("ArrowUp") || touchState.forward) -
       Number(keys.has("KeyS") || keys.has("ArrowDown") || touchState.backward);
     const sideInput = Number(keys.has("KeyD")) - Number(keys.has("KeyA") || keys.has("KeyQ"));
-    const turnRight = keys.has("ArrowRight") || touchState.right;
-    const turnLeft = keys.has("ArrowLeft") || touchState.left;
+    const turnRight = keys.has("ArrowRight");
+    const turnLeft = keys.has("ArrowLeft");
     if (turnRight || turnLeft) yaw += (Number(turnRight) - Number(turnLeft)) * delta * 1.8;
     if (!forwardInput && !sideInput) { movingNow = false; return false; }
 
