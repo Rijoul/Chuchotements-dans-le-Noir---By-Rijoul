@@ -441,3 +441,78 @@ footer{border-top:1px solid #273129;padding-top:20px;margin-top:30px}
 .creature-sonar-frame:before{top:-3px;left:-3px;border-width:3px 0 0 3px}
 .creature-sonar-frame:after{right:-3px;bottom:-3px;border-width:0 3px 3px 0}
 .creature-sonar-frame span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);white-space:nowrap;font:8px "DM Mono",monospace;letter-spacing:.12em;color:#ff8790;text-shadow:0 0 6px #ff2638}
+
+
+/* Mode jeu immersif : plein écran et HUD superposé au rendu. */
+body.is-playing{overflow:hidden;overscroll-behavior:none}
+body.is-playing .app-shell{width:100%;max-width:none;margin:0}
+body.is-playing>.app-shell>.topbar,
+body.is-playing>.app-shell>.hero,
+body.is-playing>.app-shell>#active-room,
+body.is-playing>.app-shell>#public-lobbies-panel,
+body.is-playing>.app-shell>footer{display:none!important}
+.game-screen:not([hidden]){
+ position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;
+ margin:0;padding:0;border:0;border-radius:0;background:#020403;overflow:hidden;
+}
+.game-heading{position:absolute;z-index:20;top:0;left:0;right:0;margin:0;padding:12px 18px;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ background:linear-gradient(180deg,rgba(0,0,0,.78),rgba(0,0,0,0));pointer-events:none}
+.game-heading>div{display:flex;align-items:center;gap:12px;min-width:0}
+.game-heading .eyebrow{display:none}
+.game-heading h2{font-size:clamp(13px,1.5vw,19px);white-space:nowrap}
+.game-subtitle{margin:0;font-size:10px}
+.game-status{font-size:9px}
+.game-board-wrap{position:absolute;inset:0;width:100%;height:100%;border:0;overflow:hidden;isolation:isolate}
+#game3d-container{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none}
+#game-canvas{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
+.touch-look-area{display:none}
+.desktop-key-hints{position:absolute;z-index:18;left:50%;bottom:18px;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+ max-width:calc(100% - 360px);padding:8px 13px;border:1px solid #ffffff24;border-radius:10px;
+ background:rgba(3,7,5,.62);backdrop-filter:blur(8px);color:#c6d0c8;
+ font:8px "DM Mono",monospace;letter-spacing:.08em;pointer-events:none}
+.desktop-key-hints span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;
+ padding:0 5px;border:1px solid #aeb9af66;border-radius:4px;background:#1a211c;color:#f0f5f0;
+ font:700 9px "DM Mono",monospace}
+.game-footer{position:absolute;z-index:22;left:12px;right:12px;bottom:12px;margin:0;
+ display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
+.game-footer>*{pointer-events:auto}
+.game-footer>p{display:none}
+.game-audio-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;
+ border:1px solid #ffffff22;border-radius:10px;background:rgba(3,7,5,.72);backdrop-filter:blur(9px)}
+.game-audio-controls .button,.game-footer>#exit-game{padding:10px 13px;font-size:10px}
+.game-audio-controls label{font-size:8px}
+#footstep-volume{width:90px}
+.game-footer>#exit-game{margin-left:auto}
+.prototype-note{position:absolute;z-index:19;top:48px;left:14px;margin:0;padding:5px 8px;
+ background:#02040388;border-radius:4px;font-size:9px;pointer-events:none}
+@media(hover:none) and (pointer:coarse){
+ .desktop-key-hints{display:none}
+ .game-heading{top:0;padding:9px 12px}
+ .game-heading h2{font-size:14px}
+ .game-subtitle{display:none}
+ .game-footer{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));align-items:flex-end}
+ .game-audio-controls{max-width:calc(100vw - 90px);gap:5px;padding:6px}
+ .game-audio-controls .button{padding:9px 8px;font-size:9px}
+ .game-audio-controls label{display:none}
+ #footstep-volume{width:58px;min-width:45px}
+ .game-footer>#exit-game{width:auto;min-height:38px;padding:9px;font-size:9px}
+ .touch-controls{left:12px;bottom:92px;z-index:25}
+ .touch-look-area{display:block;position:absolute;z-index:4;right:0;top:0;width:55%;height:100%;touch-action:none;background:transparent}
+ .prototype-note{top:auto;bottom:84px;left:12px;max-width:42%;font-size:8px}
+}
+@media(orientation:landscape) and (hover:none) and (pointer:coarse){
+ .touch-controls{left:12px;bottom:12px}
+ .game-footer{left:auto;right:10px;bottom:10px;width:auto;max-width:52%;flex-direction:column;align-items:flex-end}
+ .game-audio-controls{max-width:100%}
+ .prototype-note{bottom:12px;left:50%;transform:translateX(-50%)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ .game-heading h2{font-size:12px}
+ .game-status{font-size:7px}
+ .game-audio-controls .button{padding:8px 6px;font-size:8px}
+ .game-footer>#exit-game{font-size:8px;padding:8px 6px}
+ .touch-controls{bottom:104px;left:8px}
+}
