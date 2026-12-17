@@ -472,9 +472,19 @@ function playCreatureRoulette(lobby) {
   const players = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
   if (!overlay || !nameNode || !players.length || !lobby.creatureUid) return Promise.resolve();
 
-  const labels = players.map((uid, index) =>
-    uid === lobby.hostUid ? (lobby.hostName || "HÔTE") : "JOUEUR " + (index + 1)
-  );
+  // Les noms sont enregistrés dans playerNames par UID dans Firestore.
+  // On utilise cette source pour chaque joueur, pas un libellé générique.
+  const playerNames = lobby.playerNames && typeof lobby.playerNames === "object"
+    ? lobby.playerNames
+    : {};
+  const labels = players.map((uid, index) => {
+    const savedName = typeof playerNames[uid] === "string" ? playerNames[uid].trim() : "";
+    if (savedName) return savedName.slice(0, 20);
+    if (uid === lobby.hostUid && typeof lobby.hostName === "string" && lobby.hostName.trim()) {
+      return lobby.hostName.trim().slice(0, 20);
+    }
+    return "Joueur " + (index + 1);
+  });
   const winnerIndex = players.indexOf(lobby.creatureUid);
   if (winnerIndex < 0) return Promise.resolve();
 
@@ -767,23 +777,35 @@ async function showRoom(lobbyId, privateCode = null) {
     lobbySceneName.textContent = (lobby.hostName || "SALON").toUpperCase() + "'S ROOM";
     lobbySceneCode.textContent = lobby.visibility === "private" ? lobby.id : "PUBLIC";
     const ids = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
+    const names = lobby.playerNames && typeof lobby.playerNames === "object" ? lobby.playerNames : {};
     lobbyReadyCount.textContent = ids.length + "/8 JOUEURS";
     lobbyPlayerSlots.replaceChildren();
     for (let i = 0; i < 8; i++) {
+      const uid = ids[i];
+      const isPresent = Boolean(uid);
+      const isPlayerHost = isPresent && uid === lobby.hostUid;
+      const isCurrentPlayer = isPresent && uid === currentUid;
       const card = document.createElement("div");
-      card.className = "lobby-player-card" + (i === 0 ? " is-host" : "") + (i >= ids.length ? " is-empty" : "");
+      card.className = "lobby-player-card"
+        + (isPlayerHost ? " is-host" : "")
+        + (isCurrentPlayer ? " is-current-player" : "")
+        + (!isPresent ? " is-empty" : "");
       const name = document.createElement("span");
       name.className = "lobby-player-name";
-      name.textContent = i < ids.length ? (lobby.playerNames?.[ids[i]] || (i === 0 ? (lobby.hostName || "HÔTE") : "JOUEUR " + (i + 1))) : "EN ATTENTE";
+      const savedName = isPresent && typeof names[uid] === "string" ? names[uid].trim() : "";
+      name.textContent = isPresent
+        ? (savedName || (isPlayerHost ? lobby.hostName : "") || "Joueur " + (i + 1))
+        : "EN ATTENTE";
+      name.title = name.textContent;
       const state = document.createElement("span");
       state.className = "lobby-player-state";
-      state.textContent = i < ids.length ? (i === 0 ? "HÔTE" : "CONNECTÉ") : "LIBRE";
+      state.textContent = !isPresent ? "PLACE LIBRE" : isPlayerHost ? "HÔTE" : isCurrentPlayer ? "VOUS" : "CONNECTÉ";
       const avatar = document.createElement("span");
       avatar.className = "lobby-avatar";
       card.append(name, state, avatar);
       lobbyPlayerSlots.append(card);
     }
-    roomCount.textContent = `${lobby.playerCount || 1}/8`;
+    roomCount.textContent = `${ids.length}/8`;
     roomStatus.textContent = lobby.status === "waiting" ? "EN ATTENTE" :
       lobby.status === "in_progress" ? "EN PARTIE" : "FERMÉ";
     roomDescription.textContent = lobby.status === "waiting"
