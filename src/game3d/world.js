@@ -108,43 +108,7 @@ export function createLabyrinthWorld(scene) {
   ceiling.position.y = wallHeight;
   scene.add(ceiling);
 
-  // Réseau de câbles au plafond, instancié pour limiter les draw calls.
-  const cableMaterial = new THREE.MeshStandardMaterial({
-    color: 0x171d19,
-    metalness: 0.62,
-    roughness: 0.58
-  });
-  const cableGeometry = new THREE.CylinderGeometry(0.045, 0.045, cellSize * 0.92, 7);
-  const horizontalCells = [];
-  const verticalCells = [];
-  for (let row = 1; row < rows - 1; row++) {
-    for (let column = 1; column < columns - 1; column++) {
-      if (LABYRINTH_LAYOUT[row][column] !== "0") continue;
-      if (LABYRINTH_LAYOUT[row][column + 1] === "0") horizontalCells.push([row,column]);
-      if (LABYRINTH_LAYOUT[row + 1][column] === "0") verticalCells.push([row,column]);
-    }
-  }
-  const dummy = new THREE.Object3D();
-  function makeCableRun(cells, axis) {
-    if (!cells.length) return null;
-    const mesh = new THREE.InstancedMesh(cableGeometry, cableMaterial, cells.length);
-    cells.forEach(([row,column], index) => {
-      dummy.position.set(
-        column * cellSize + cellSize / 2 - offsetX,
-        wallHeight - 0.18,
-        row * cellSize + cellSize / 2 - offsetZ
-      );
-      dummy.rotation.set(axis === "z" ? Math.PI / 2 : 0, 0, axis === "x" ? Math.PI / 2 : 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    scene.add(mesh);
-    return mesh;
-  }
-  const horizontalCables = makeCableRun(horizontalCells, "x");
-  const verticalCables = makeCableRun(verticalCells, "z");
+
 
   // Éclats de verre cassé dispersés au sol (décor non interactif).
   const glassMaterial = new THREE.MeshPhysicalMaterial({
@@ -216,8 +180,6 @@ export function createLabyrinthWorld(scene) {
       scene.remove(ceiling);
       ceiling.geometry.dispose();
       ceilingMaterial.dispose();
-      if (horizontalCables) scene.remove(horizontalCables);
-      if (verticalCables) scene.remove(verticalCables);
       scene.remove(glassShards); glassGeometry.dispose(); glassMaterial.dispose();
       cableGeometry.dispose();
       cableMaterial.dispose();
