@@ -472,7 +472,7 @@ fullscreenToggle?.addEventListener("click",async()=>{
 document.addEventListener("fullscreenchange",updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
 
-function makeGameCode(lobby){const stamp=Number(lobby.updatedAt?.toMillis?.()||Date.now());let h=2166136261;for(const ch of String(lobby.id)+":"+stamp){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return String((h>>>0)%10000).padStart(4,"0");}
+function makeGameCode(lobby){let h=2166136261;for(const ch of String(lobby.id||"partie")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return String((h>>>0)%10000).padStart(4,"0");}
 function hostPlayer(uid){return allGamePlayers().find(p=>p.uid===uid)||null;}
 function handleHostGameAction(from,packet){
  if(realtimeLobby?.hostUid!==realtimeUid||gameWinner)return;
