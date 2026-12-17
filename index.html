@@ -12,21 +12,19 @@
   <main class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="Accueil">
-        <span class="brand-mark" aria-hidden="true">◉</span>
-        <span>CHUCHOTEMENTS <i>DANS LE NOIR</i></span>
+        <span class="brand-mark" aria-hidden="true"><span>●</span></span>
+        <span>Chuchotements dans le Noir</span>
       </a>
-      <div class="topbar-actions"><span class="connection-status"><span class="status-dot"></span> RÉSEAU EN LIGNE</span><button class="button button-secondary settings-trigger" id="open-settings" type="button">⚙ PARAMÈTRES</button></div>
+      <div class="topbar-actions"><span class="connection-status"><span class="status-dot"></span> En ligne : 0</span><button class="button button-secondary settings-trigger" id="open-settings" type="button">⚙ <span>Paramètres</span></button></div>
     </header>
 
     <div class="home-menu" id="home-menu">
     <section class="hero" id="hero-section">
-      <p class="eyebrow"><span class="menu-live-dot"></span> EXPÉRIENCE DE SURVIE MULTIJOUEUR</p>
-      <h1>NE FAITES<br><em>PLUS DE BRUIT.</em></h1>
-      <p class="intro">Un labyrinthe. Une créature. Huit survivants maximum. Le moindre son peut révéler votre position. Trouvez le code et échappez-vous.</p>
-      <div class="menu-feature-list"><span>01 — EXPLORATION FPS</span><span>02 — AUDIO SPATIAL</span><span>03 — SURVIE EN ÉQUIPE</span></div>
+      <h1>CHUCHOTEMENTS<br><em>DANS LE NOIR</em></h1>
+      <p class="intro">N e  f a i t e s  p l u s  d e  b r u i t . . .</p>
       <div class="hero-actions">
-        <button class="button button-primary menu-create-button" id="create-lobby" type="button"><span>＋</span> CRÉER UNE PARTIE</button>
-        <button class="button button-secondary" id="join-private" type="button">⌑ REJOINDRE AVEC UN CODE</button>
+        <button class="button button-primary menu-create-button" id="create-lobby" type="button"><span class="hero-action-icon">▶</span> Créer une partie <span class="hero-action-arrow">›</span></button>
+        <button class="button button-secondary" id="join-private" type="button"><span class="hero-action-icon key-icon">◆</span> Rejoindre avec un code <span class="hero-action-arrow">›</span></button>
       </div>
     </section>
 
@@ -73,12 +71,8 @@
 
     <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">NAVIGATEUR DE PARTIES <span class="menu-live-dot"></span></p>
-          <h2 id="lobbies-title">Trouver une partie</h2>
-          <p class="menu-panel-subtitle">Rejoignez un salon ouvert ou créez votre propre session.</p>
-        </div>
-        <div class="lobby-browser-actions"><span class="capacity">MAX. 8 JOUEURS</span><button class="button button-secondary" id="refresh-lobbies" type="button">↻ ACTUALISER</button></div>
+        <div class="lobby-heading-title"><span class="lobby-heading-icon">♟</span><h2 id="lobbies-title">Salons publics</h2></div>
+        <div class="lobby-browser-actions"><button class="button button-secondary" id="refresh-lobbies" type="button">⟳ <span>Actualiser</span></button></div>
       </div>
       <div id="lobby-list" class="lobby-list" aria-live="polite">
         <div class="empty-state">
@@ -125,7 +119,7 @@
 
 
 
-    <footer><span>RIJOUL présente</span><span>RESTEZ DANS LE SILENCE.</span></footer>
+    <footer class="home-footer"><span class="home-tip"><b>i</b> Jouez avec vos amis ou rejoignez une partie publique.</span><span class="home-version">● &nbsp;Version 1.3.0</span></footer>
   </main>
   <dialog id="lobby-dialog" class="modal">
     <form method="dialog" class="modal-card">
