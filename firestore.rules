@@ -37,6 +37,7 @@ service cloud.firestore {
           'playerCount',
           'maxPlayers',
           'playerUids',
+          'playerNames',
           'expiresAt',
           'createdAt',
           'updatedAt'
@@ -52,6 +53,11 @@ service cloud.firestore {
         && request.resource.data.playerUids is list
         && request.resource.data.playerUids.size() == 1
         && request.resource.data.playerUids[0] == request.auth.uid
+        && request.resource.data.playerNames is map
+        && request.resource.data.playerNames.keys().hasOnly([request.auth.uid])
+        && request.resource.data.playerNames[request.auth.uid] is string
+        && request.resource.data.playerNames[request.auth.uid].size() >= 2
+        && request.resource.data.playerNames[request.auth.uid].size() <= 20
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
@@ -73,13 +79,18 @@ service cloud.firestore {
         && request.resource.data.playerUids.size() == resource.data.playerUids.size() + 1
         && request.resource.data.playerUids.size() <= 8
         && request.resource.data.playerUids.hasAll(resource.data.playerUids)
+        && request.resource.data.playerNames is map
+        && request.resource.data.playerNames[request.auth.uid] is string
+        && request.resource.data.playerNames[request.auth.uid].size() >= 2
+        && request.resource.data.playerNames[request.auth.uid].size() <= 20
+        && request.resource.data.playerNames.diff(resource.data.get('playerNames', {})).affectedKeys().hasOnly([request.auth.uid])
         && request.resource.data.playerCount == request.resource.data.playerUids.size()
         && sameLobbyIdentity()
         && request.resource.data.status == resource.data.status
         && request.resource.data.updatedAt == request.time
         && !('expiresAt' in request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['playerUids', 'playerCount', 'expiresAt', 'updatedAt']);
+          .hasOnly(['playerUids', 'playerNames', 'playerCount', 'expiresAt', 'updatedAt']);
     }
 
     // =========================================================
@@ -94,12 +105,15 @@ service cloud.firestore {
         && !(request.auth.uid in request.resource.data.playerUids)
         && resource.data.playerUids.hasAll(request.resource.data.playerUids)
         && request.resource.data.playerUids.size() == resource.data.playerUids.size() - 1
+        && request.resource.data.playerNames is map
+        && !(request.auth.uid in request.resource.data.playerNames)
+        && request.resource.data.playerNames.diff(resource.data.get('playerNames', {})).affectedKeys().hasOnly([request.auth.uid])
         && request.resource.data.playerCount == request.resource.data.playerUids.size()
         && sameLobbyIdentity()
         && request.resource.data.status == resource.data.status
         && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['playerUids', 'playerCount', 'expiresAt', 'updatedAt'])
+          .hasOnly(['playerUids', 'playerNames', 'playerCount', 'expiresAt', 'updatedAt'])
         && (
           (request.resource.data.status == 'waiting'
             && request.resource.data.playerUids.size() == 1
