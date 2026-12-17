@@ -30,7 +30,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     opacity: 1,
     depthWrite: false,
     sizeAttenuation: true,
-    blending: THREE.AdditiveBlending,\n    depthTest: true
+    blending: THREE.AdditiveBlending,
+    depthTest: true
   });
   const surfaceReveal = new THREE.Points(geometry, material);
   surfaceReveal.frustumCulled = false;
@@ -49,7 +50,9 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   let enabled = false;
   let echoAt = -Infinity;
   let localStepAt = -Infinity;
-  let lastHudAt = 0;\n  let lastSurfaceUpdate = 0;\n  let cachedMeshes = [];
+  let lastHudAt = 0;
+  let lastSurfaceUpdate = 0;
+  let cachedMeshes = [];
 
   function updateSources(players) {
     if (!Array.isArray(players)) return;
@@ -122,7 +125,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     const localStepActive = stepAge >= 0 && stepAge < 760;
     const stepRadius = stepAge * 0.021;
 
-    if (!cachedMeshes.length || Math.floor(now / 1500) !== Math.floor((now - 70) / 1500)) cachedMeshes = getSurfaceMeshes();\n    const meshes = cachedMeshes;
+    if (!cachedMeshes.length || Math.floor(now / 1500) !== Math.floor((now - 70) / 1500)) cachedMeshes = getSurfaceMeshes();
+    const meshes = cachedMeshes;
     let used = 0;
     let best = null;
     let bestStrength = 0;
