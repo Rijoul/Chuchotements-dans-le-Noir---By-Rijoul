@@ -242,7 +242,11 @@ function attachRtcData(peerUid,channel,hostSide){
    }
    const seen=new Set();
    for(const p of packet.players||[]){
-    if(!p||p.uid===realtimeUid)continue;
+    if(!p)continue;
+    if(p.uid===realtimeUid){
+     gameConditions.set(realtimeUid,{sleeping:p.sleeping===true,wakeAt:Number(p.wakeAt)||0,eliminated:p.eliminated===true});
+     continue;
+    }
     if(game3d){
      const x=Number(p.x),y=Number(p.y),z=Number(p.z),yaw=Number(p.yaw),pitch=Number(p.pitch);
      if(![x,y,z,yaw,pitch].every(Number.isFinite))continue;
