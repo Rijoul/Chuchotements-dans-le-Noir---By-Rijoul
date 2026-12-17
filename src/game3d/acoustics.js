@@ -7,6 +7,11 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   hud.hidden = true;
   hud.innerHTML = '<span class="acoustic-hud-label">VISION ACOUSTIQUE</span><strong class="acoustic-hud-direction">SILENCE</strong><span class="acoustic-hud-detail">Le monde est invisible…</span>';
   container.appendChild(hud);
+  const targetOverlay = document.createElement("div");
+  targetOverlay.className = "creature-sonar-targets";
+  targetOverlay.setAttribute("aria-hidden", "true");
+  container.appendChild(targetOverlay);
+  const targetFrames = new Map();
   const hudDirection = hud.querySelector(".acoustic-hud-direction");
   const hudDetail = hud.querySelector(".acoustic-hud-detail");
 
@@ -69,6 +74,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
         sources.set(player.uid, source);
       }
       source.position.set(x, Number.isFinite(Number(player.y)) ? Number(player.y) : 1.65, z);
+      source.hidden = player.hidden === true;
+      source.echoAt = Number(player.echoAt) || 0;
       if (player.moving === true && now - source.lastStepAt > (player.sprinting ? 300 : 470)) {
         source.pulseAt = now;
         source.lastStepAt = now;
@@ -110,6 +117,44 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     return meshes;
   }
 
+  function updateTargetFrames(now, meshes) {
+    const width = container.clientWidth || 1, height = container.clientHeight || 1;
+    const visible = new Set();
+    const origin = camera.getWorldPosition(new THREE.Vector3());
+    for (const source of sources.values()) {
+      if (source.hidden) continue;
+      const delta = now - echoAt;
+      if (delta < 0 || delta > 2850) continue;
+      const target = source.position.clone().add(new THREE.Vector3(0, 0.85, 0));
+      const distance = origin.distanceTo(target);
+      if (distance > 42) continue;
+      const direction = target.clone().sub(origin).normalize();
+      if (camera.getWorldDirection(new THREE.Vector3()).dot(direction) < 0.70) continue;
+      raycaster.set(origin, direction);
+      raycaster.far = Math.max(0, distance - 0.35);
+      if (raycaster.intersectObjects(meshes, false).length) continue;
+      target.project(camera);
+      if (target.z < -1 || target.z > 1 || Math.abs(target.x) > 1 || Math.abs(target.y) > 1) continue;
+      let frame = targetFrames.get(source.uid);
+      if (!frame) {
+        frame = document.createElement("div");
+        frame.className = "creature-sonar-frame";
+        frame.innerHTML = '<span>JOUEUR DÉTECTÉ</span>';
+        targetOverlay.appendChild(frame);
+        targetFrames.set(source.uid, frame);
+      }
+      const strength = Math.max(0.35, 1 - distance / 54);
+      frame.style.left = ((target.x * 0.5 + 0.5) * width) + "px";
+      frame.style.top = ((-target.y * 0.5 + 0.5) * height) + "px";
+      frame.style.opacity = String(strength);
+      frame.style.transform = "translate(-50%,-50%) scale(" + (0.82 + strength * 0.18) + ")";
+      visible.add(source.uid);
+    }
+    for (const [uid, frame] of targetFrames) {
+      if (!visible.has(uid)) { frame.remove(); targetFrames.delete(uid); }
+    }
+  }
+
   function update(now) {
     if (!enabled) return;
     camera.updateMatrixWorld(true);
@@ -128,6 +173,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     if (!cachedMeshes.length || Math.floor(now / 1500) !== Math.floor((now - 70) / 1500)) cachedMeshes = getSurfaceMeshes();
     const meshes = cachedMeshes;
     let used = 0;
+    updateTargetFrames(now, meshes);
     let best = null;
     let bestStrength = 0;
     let minDistance = Infinity;
@@ -249,6 +295,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     geometry.dispose();
     material.dispose();
     hud.remove();
+    targetOverlay.remove();
+    targetFrames.clear();
     sources.clear();
   }
 
