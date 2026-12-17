@@ -1788,3 +1788,177 @@ body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allow
   .game-objective-hud{gap:10px}
   .desktop-interact-hint{margin-left:2px}
 }
+
+
+/* =========================================================
+   SALON MULTIJOUEUR — REFONTE DE LA SALLE D'ATTENTE
+   ========================================================= */
+#active-room.room-panel{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(18px,3vw,34px);
+  border:1px solid rgba(218,190,157,.22);
+  border-radius:28px;
+  background:
+    radial-gradient(ellipse at 50% -15%,rgba(139,103,67,.18),transparent 48%),
+    linear-gradient(155deg,rgba(24,22,18,.98),rgba(9,11,10,.99) 72%);
+  box-shadow:0 28px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.045);
+}
+#active-room .section-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin:0 0 10px;padding-bottom:18px;border-bottom:1px solid rgba(226,205,177,.13)
+}
+#active-room #room-title{
+  margin:4px 0 0;color:#f4e7d4;font-size:clamp(25px,4vw,38px);
+  font-weight:600;letter-spacing:-.035em
+}
+#active-room #room-status{
+  flex:0 0 auto;padding:9px 13px;border:1px solid rgba(163,197,143,.28);
+  border-radius:999px;background:rgba(79,116,66,.15);color:#b6d59f;
+  font:700 10px "DM Mono",monospace;letter-spacing:.1em
+}
+#active-room .room-description{
+  margin:0;color:rgba(235,224,208,.7);font-size:13px;line-height:1.6
+}
+#active-room .lobby-scene{
+  margin:22px 0 18px;min-height:0;overflow:hidden;
+  border:1px solid rgba(222,192,154,.2);border-radius:22px;
+  background:#0b0d0b;box-shadow:0 22px 55px #0008
+}
+#active-room .lobby-scene-top{
+  min-height:54px;padding:13px 18px;flex-wrap:wrap;
+  background:linear-gradient(90deg,rgba(39,31,24,.98),rgba(19,20,17,.98));
+  color:#cbb99f;font-size:10px;letter-spacing:.1em
+}
+#active-room .lobby-scene-top strong{color:#f2d8b5}
+#active-room .lobby-scene-name{
+  padding:0;border:0;color:#f0dfc8;font-size:12px;letter-spacing:.12em;text-align:center
+}
+#active-room .lobby-room-art{
+  height:auto;min-height:340px;padding:18px 16px 30px;
+  background:
+    radial-gradient(ellipse at 50% 5%,rgba(179,139,92,.2),transparent 38%),
+    linear-gradient(180deg,#29251f 0%,#1b1b17 56%,#0a0c0a 100%)
+}
+#active-room .lobby-room-art:before{
+  background:
+    linear-gradient(90deg,rgba(0,0,0,.5),transparent 20%,transparent 80%,rgba(0,0,0,.55)),
+    repeating-linear-gradient(90deg,transparent 0 24%,rgba(0,0,0,.15) 24.3% 25%,transparent 25.3% 49%);
+  box-shadow:inset 0 0 90px #0009
+}
+#active-room .room-window{opacity:.42;filter:blur(.3px)}
+#active-room .room-door{opacity:.48}
+#active-room .room-lamp{opacity:.65}
+#active-room .lobby-player-slots{
+  position:relative;inset:auto;z-index:3;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(125px,1fr));
+  align-items:stretch;justify-items:stretch;gap:12px;
+  width:100%;max-width:980px;margin:0 auto;padding:4px 0 18px
+}
+#active-room .lobby-player-card{
+  position:relative;width:auto;height:auto;min-width:0;min-height:125px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:5px;padding:12px 7px 8px;overflow:hidden;
+  border:1px solid rgba(221,199,170,.15);border-radius:17px;
+  background:linear-gradient(155deg,rgba(44,43,35,.76),rgba(12,15,12,.84));
+  box-shadow:inset 0 1px rgba(255,255,255,.04),0 8px 18px rgba(0,0,0,.18);
+  transition:border-color .2s,background .2s,transform .2s
+}
+#active-room .lobby-player-card.is-host{
+  border-color:rgba(221,183,112,.58);
+  background:linear-gradient(155deg,rgba(92,69,39,.48),rgba(19,19,15,.9));
+  box-shadow:inset 0 1px rgba(255,236,190,.09),0 0 22px rgba(192,147,82,.08)
+}
+#active-room .lobby-player-card.is-current-player{
+  outline:1px solid rgba(174,207,161,.72);outline-offset:2px
+}
+#active-room .lobby-player-name{
+  position:static;left:auto;top:auto;transform:none;
+  display:block;width:100%;max-width:100%;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:5px 7px;border:1px solid rgba(232,214,188,.1);border-radius:8px;
+  background:rgba(0,0,0,.38);color:#f2e7d8;
+  font:600 11px Manrope,sans-serif;text-align:center
+}
+#active-room .lobby-player-state{
+  position:static;top:auto;max-width:100%;padding:4px 8px;
+  border:1px solid rgba(211,194,167,.13);border-radius:999px;
+  background:rgba(0,0,0,.28);color:#c8b99f;
+  font:8px "DM Mono",monospace;letter-spacing:.08em
+}
+#active-room .lobby-player-card.is-host .lobby-player-state{color:#e8c987;border-color:#c49a5744}
+#active-room .lobby-player-card.is-current-player .lobby-player-state{color:#b8d5a9;border-color:#9bbf8544}
+#active-room .lobby-avatar{
+  display:block;position:relative;width:42px;height:62px;flex:0 0 62px;margin:0;
+  transform:none;filter:drop-shadow(0 5px 8px #000)
+}
+#active-room .lobby-avatar:before{top:0;left:13px;width:16px;height:19px}
+#active-room .lobby-avatar:after{
+  top:17px;left:5px;width:32px;height:44px;
+  clip-path:polygon(25% 0,75% 0,100% 100%,62% 100%,50% 54%,38% 100%,0 100%)
+}
+#active-room .lobby-player-card.is-host:after{
+  top:10px;left:10px;font-size:16px;text-shadow:0 0 12px #d4ae36
+}
+#active-room .lobby-player-card.is-empty{
+  opacity:.46;border-style:dashed;background:rgba(9,12,10,.36);box-shadow:none
+}
+#active-room .lobby-player-card.is-empty .lobby-avatar{opacity:.25}
+#active-room .lobby-room-caption{
+  bottom:9px;color:rgba(226,211,190,.48);font-size:8px;letter-spacing:.2em
+}
+#active-room .lobby-scene-bottom{
+  min-height:52px;padding:12px 18px;flex-wrap:wrap;
+  background:linear-gradient(90deg,#171714,#0c0e0c);
+  color:#b7aa96;font-size:9px
+}
+#active-room .lobby-scene-bottom b{color:#e0c69e}
+#active-room .room-details{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px
+}
+#active-room .room-details>div{
+  min-width:0;display:flex;flex-direction:column;gap:7px;padding:13px 15px;
+  border:1px solid rgba(220,194,160,.14);border-radius:15px;
+  background:linear-gradient(145deg,rgba(43,37,29,.54),rgba(14,17,14,.8))
+}
+#active-room .room-details>div span{
+  color:#aa987f;font:9px "DM Mono",monospace;letter-spacing:.12em
+}
+#active-room .room-details>div strong{
+  overflow-wrap:anywhere;color:#f0e2ce;font-size:14px;font-weight:650
+}
+#active-room .creature-random-note{
+  margin:12px 0 18px;color:rgba(227,211,190,.62);font-size:11px;text-align:center
+}
+#active-room .room-actions{
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px
+}
+#active-room .room-actions .button{
+  min-height:46px;padding:0 22px;border-radius:999px;font-size:11px;letter-spacing:.05em
+}
+@media(max-width:700px){
+  #active-room.room-panel{padding:16px;border-radius:22px}
+  #active-room .lobby-scene-top{justify-content:space-between;gap:8px;padding:12px}
+  #active-room .lobby-scene-top>span:last-child{display:none}
+  #active-room .lobby-room-art{min-height:310px;padding:13px 9px 27px}
+  #active-room .lobby-player-slots{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(116px,1fr));gap:7px
+  }
+  #active-room .lobby-player-card{min-height:116px;padding:9px 3px 7px;border-radius:12px}
+  #active-room .lobby-player-name{font-size:9px;padding:5px 3px}
+  #active-room .lobby-player-state{font-size:7px;padding:4px 5px}
+  #active-room .lobby-avatar{transform:scale(.88);transform-origin:bottom}
+  #active-room .room-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #active-room .room-details>div{padding:11px 12px}
+  #active-room .room-actions{display:grid;grid-template-columns:1fr}
+  #active-room .room-actions .button{width:100%;min-height:46px}
+}
+@media(max-width:380px){
+  #active-room .lobby-room-art{min-height:290px;padding-inline:6px}
+  #active-room .lobby-player-slots{grid-template-rows:repeat(2,minmax(108px,1fr));gap:5px}
+  #active-room .lobby-player-card{min-height:108px}
+  #active-room .lobby-player-name{font-size:8px}
+  #active-room .lobby-avatar{transform:scale(.78);transform-origin:bottom}
+}
