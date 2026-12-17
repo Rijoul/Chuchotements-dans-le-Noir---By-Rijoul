@@ -1498,3 +1498,26 @@ body:not(.is-playing) .home-version{color:#e3d2b8;font:13px -apple-system,BlinkM
 }
 /* Le navigateur doit toujours respecter l'attribut hidden du jeu. */
 body:not(.is-playing) #home-menu [hidden]{display:none!important}
+
+
+/* Tirage au sort plein écran de la créature */
+.creature-random-note{margin:12px 0 0;color:rgba(238,222,199,.72);font-size:13px;text-align:center;letter-spacing:.04em}
+.creature-roulette{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#4b3020 0%,#1a100b 48%,#050403 100%);color:#f5e8d4;opacity:1}
+.creature-roulette[hidden]{display:none}
+.roulette-atmosphere{position:absolute;inset:-20%;pointer-events:none;background:repeating-linear-gradient(112deg,transparent 0 11%,rgba(255,201,133,.025) 12%,transparent 13% 23%);animation:roulette-drift 9s linear infinite}
+.roulette-content{position:relative;width:min(760px,90vw);text-align:center;padding:clamp(24px,5vw,58px);animation:roulette-enter .65s cubic-bezier(.2,.8,.2,1) both}
+.roulette-kicker{font-size:11px;letter-spacing:.42em;color:#c69a6b}
+.roulette-content h2{margin:22px 0 36px;font-size:clamp(27px,5vw,52px);font-weight:500;letter-spacing:.04em;text-shadow:0 5px 35px #000}
+.roulette-wheel{position:relative;display:grid;place-items:center;min-height:clamp(105px,18vw,170px);padding:18px 30px;border:1px solid rgba(238,201,157,.42);border-radius:28px;background:linear-gradient(135deg,rgba(132,91,56,.42),rgba(22,14,9,.88));box-shadow:0 25px 90px #0009,inset 0 1px #fff2;overflow:hidden}
+.roulette-wheel:before,.roulette-wheel:after{content:"";position:absolute;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,#e9bd87aa,transparent)}
+.roulette-wheel:before{top:18px}.roulette-wheel:after{bottom:18px}
+.roulette-player{font-size:clamp(28px,6vw,58px);font-weight:650;letter-spacing:.015em;text-transform:uppercase;text-shadow:0 0 28px #d69a5b88;transition:transform .12s,filter .12s}
+.roulette-pointer{position:absolute;top:50%;left:18px;transform:translateY(-50%);color:#d7a46d;font-size:18px}
+.roulette-pointer-bottom{left:auto;right:18px;transform:translateY(-50%) rotate(180deg)}
+.creature-roulette p{margin:30px 0 0;color:#d4b895;font-size:12px;letter-spacing:.3em}
+.creature-roulette.is-revealed .roulette-wheel{border-color:#e2b477;box-shadow:0 0 0 1px #e2b47755,0 0 80px #b8793c55,inset 0 1px #fff4}
+.creature-roulette.is-revealed .roulette-player{color:#ffe0b0;transform:scale(1.08);filter:drop-shadow(0 0 18px #e6a75d)}
+@keyframes roulette-enter{from{opacity:0;transform:scale(.94) translateY(18px);filter:blur(8px)}to{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}
+@keyframes roulette-drift{to{transform:translate3d(4%,2%,0) rotate(360deg)}}
+@media(max-width:600px){.roulette-content{width:94vw;padding:20px 10px}.roulette-content h2{margin:18px 0 26px}.roulette-wheel{min-height:118px;border-radius:22px}.roulette-player{font-size:clamp(25px,8vw,42px)}.roulette-kicker{font-size:9px;letter-spacing:.3em}.creature-roulette p{font-size:10px;letter-spacing:.18em}}
+@media(prefers-reduced-motion:reduce){.roulette-atmosphere,.roulette-content{animation:none!important}}
