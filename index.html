@@ -71,6 +71,24 @@
     </section>
 
 
+    <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">NAVIGATEUR DE PARTIES <span class="menu-live-dot"></span></p>
+          <h2 id="lobbies-title">Trouver une partie</h2>
+          <p class="menu-panel-subtitle">Rejoignez un salon ouvert ou créez votre propre session.</p>
+        </div>
+        <div class="lobby-browser-actions"><span class="capacity">MAX. 8 JOUEURS</span><button class="button button-secondary" id="refresh-lobbies" type="button">↻ ACTUALISER</button></div>
+      </div>
+      <div id="lobby-list" class="lobby-list" aria-live="polite">
+        <div class="empty-state">
+          <span class="empty-symbol" aria-hidden="true">⌁</span>
+          <p>Aucun salon affiché pour le moment.</p>
+          <small>Les salons disponibles apparaîtront ici.</small>
+        </div>
+      </div>
+    </section>
+
     </div>
 
     <section id="game-screen" class="game-screen" hidden aria-label="Écran de jeu">
@@ -105,23 +123,7 @@
       <p class="prototype-note" id="game-network-status">Connexion multijoueur en préparation…</p>
     </section>
 
-    <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">NAVIGATEUR DE PARTIES <span class="menu-live-dot"></span></p>
-          <h2 id="lobbies-title">Trouver une partie</h2>
-          <p class="menu-panel-subtitle">Rejoignez un salon ouvert ou créez votre propre session.</p>
-        </div>
-        <div class="lobby-browser-actions"><span class="capacity">MAX. 8 JOUEURS</span><button class="button button-secondary" id="refresh-lobbies" type="button">↻ ACTUALISER</button></div>
-      </div>
-      <div id="lobby-list" class="lobby-list" aria-live="polite">
-        <div class="empty-state">
-          <span class="empty-symbol" aria-hidden="true">⌁</span>
-          <p>Aucun salon affiché pour le moment.</p>
-          <small>Les salons disponibles apparaîtront ici.</small>
-        </div>
-      </div>
-    </section>
+
 
     <footer><span>RIJOUL présente</span><span>RESTEZ DANS LE SILENCE.</span></footer>
   </main>
