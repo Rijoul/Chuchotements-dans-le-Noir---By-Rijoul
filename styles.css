@@ -926,3 +926,46 @@ footer{color:#a88b6b}
  .app-shell>.topbar .brand,.topbar-actions .settings-trigger,
  #settings-dialog .modal-close,#lobby-dialog .modal-close{transition:none}
 }
+
+
+/* Fond illustré de l'accueil : couloir Backrooms inquiétant */
+body:not(.is-playing){
+  background-color:#21170f;
+  background-image:
+    linear-gradient(90deg,rgba(18,12,8,.78) 0%,rgba(24,16,10,.58) 48%,rgba(20,13,8,.62) 100%),
+    linear-gradient(0deg,rgba(18,12,8,.62),rgba(18,12,8,.12) 48%,rgba(18,12,8,.36)),
+    url("./home-horror-bg.svg");
+  background-position:center,center,center 46%;
+  background-size:cover,cover,cover;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+}
+body:not(.is-playing)::before{
+  opacity:.16;
+  background-image:linear-gradient(180deg,rgba(18,12,8,.05),rgba(18,12,8,.24));
+}
+body:not(.is-playing) .app-shell:before{
+  opacity:.08;
+}
+body:not(.is-playing) .home-menu{
+  position:relative;
+  z-index:1;
+}
+body:not(.is-playing) .hero{
+  background:linear-gradient(145deg,rgba(37,25,16,.76),rgba(35,23,15,.54));
+  border:1px solid rgba(239,215,184,.22);
+  box-shadow:0 24px 80px rgba(0,0,0,.32),inset 0 1px rgba(255,239,216,.1);
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+}
+body:not(.is-playing) #public-lobbies-panel{
+  background:linear-gradient(145deg,rgba(73,48,30,.88),rgba(37,25,17,.91));
+  box-shadow:0 24px 80px rgba(0,0,0,.36),inset 0 1px rgba(255,239,216,.12);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+body:not(.is-playing)>.app-shell>.topbar{
+  background:rgba(48,32,21,.78);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+@media(max-width:700px){
+ body:not(.is-playing){background-position:center,center,54% center;background-attachment:scroll}
+}
