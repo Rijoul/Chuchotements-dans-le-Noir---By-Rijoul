@@ -60,7 +60,7 @@
         <div><span>JOUEURS</span><strong id="room-count">1/8</strong></div>
         <div id="room-code-wrap" hidden><span>CODE PRIVÉ</span><strong id="room-code"></strong></div>
       </div>
-      <div class="creature-selection" id="creature-selection" hidden><label for="creature-player-select">Désigner la créature</label><select id="creature-player-select"></select><small>Choisissez le joueur qui incarnera la créature pour cette partie.</small></div>
+      <p class="creature-random-note">La créature sera tirée au sort au lancement de la partie.</p>
       <div class="room-actions">
         <button class="button button-primary" id="start-game" type="button" hidden disabled>Démarrer la partie (3 joueurs minimum)</button>
         <button class="button button-secondary" id="leave-room" type="button">Quitter le lobby</button>
@@ -121,6 +121,14 @@
 
     <footer class="home-footer"><span class="home-tip"><b>i</b> Jouez avec vos amis ou rejoignez une partie publique.</span><span class="home-version">● &nbsp;Version 1.3.0</span></footer>
   </main>
+  <div class="creature-roulette" id="creature-roulette" hidden aria-live="assertive" aria-label="Tirage au sort du joueur qui incarnera la créature">
+    <div class="roulette-atmosphere"></div><div class="roulette-content">
+      <span class="roulette-kicker">CHUCHOTEMENTS DANS LE NOIR</span>
+      <h2>QUI SERA LA CRÉATURE ?</h2>
+      <div class="roulette-wheel"><span class="roulette-pointer">◆</span><span class="roulette-player" id="roulette-player-name">…</span><span class="roulette-pointer roulette-pointer-bottom">◆</span></div>
+      <p id="roulette-status">DÉSIGNATION DE LA CRÉATURE</p>
+    </div>
+  </div>
   <dialog id="lobby-dialog" class="modal">
     <form method="dialog" class="modal-card">
       <button class="modal-close" aria-label="Fermer">×</button>
