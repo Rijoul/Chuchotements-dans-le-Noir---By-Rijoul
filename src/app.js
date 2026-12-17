@@ -222,10 +222,12 @@ function refreshGameHud(){
  const nearTarget=target&&gameDistance(local,target)<=2.0;
  const sleeping=players.filter(p=>p.sleeping&&!p.eliminated).sort((a,b)=>gameDistance(local,a)-gameDistance(local,b))[0];
  const nearSleeping=sleeping&&gameDistance(local,sleeping)<=2.0;
- const canSleep=Boolean(isCreature&&nearTarget&&!nearTarget.sleeping&&!gameWinner);
- const canWake=Boolean(!isCreature&&nearSleeping&&!gameWinner);
- if(sleepButton){sleepButton.hidden=!canSleep;sleepButton.onclick=()=>{if(target)sendGameAction("sleep",target.uid);};}
- if(wakeButton){wakeButton.hidden=!canWake;wakeButton.onclick=()=>{if(sleeping)sendGameAction("wake",sleeping.uid);};}
+ const canSleep=Boolean(isCreature&&!local?.sleeping&&!local?.eliminated&&nearTarget&&!nearTarget.sleeping&&!gameWinner);
+ const canWake=Boolean(!isCreature&&!local?.sleeping&&!local?.eliminated&&nearSleeping&&!gameWinner);
+ nearbySleepTargetUid=canSleep?target.uid:null;
+ nearbyWakeTargetUid=canWake?sleeping.uid:null;
+ if(sleepButton){sleepButton.hidden=!canSleep;sleepButton.innerHTML='ENDORMIR <kbd>E</kbd>';sleepButton.onclick=()=>{if(target)sendGameAction("sleep",target.uid);};}
+ if(wakeButton){wakeButton.hidden=!canWake;wakeButton.innerHTML='RÉVEILLER <kbd>E</kbd>';wakeButton.onclick=()=>{if(sleeping)sendGameAction("wake",sleeping.uid);};}
  const keypad=game3d.getKeypadPosition();
  const nearKeypad=gameDistance(local,keypad)<=2.8;
  const canUseKeypad=Boolean(nearKeypad&&!exitUnlocked&&!isCreature&&!local?.eliminated&&!gameWinner);
@@ -659,6 +661,37 @@ document.querySelectorAll(".touch-controls [data-dir]").forEach(button=>{
 gameCanvas.addEventListener("click",()=>gameCanvas.requestPointerLock?.());
 document.addEventListener("mousemove",event=>{if(document.pointerLockElement===gameCanvas&&!gameScreen.hidden)gamePlayer.angle+=event.movementX*.0025;});
 
+const blockedPseudoTerms = [
+ "merde","putain","put1","pute","connard","connasse","encule","enculer","enculee",
+ "salope","salaud","fdp","ntm","nique","niquer","batard","bordel","conasse",
+ "fuck","fucker","fucking","shit","bitch","asshole","bastard","motherfucker",
+ "cunt","dickhead","whore","slut","nigger","faggot"
+];
+function normalizePseudoForModeration(value){
+ return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()
+  .replace(/0/g,"o").replace(/[1!|]/g,"i").replace(/3/g,"e").replace(/4|@/g,"a").replace(/5|\\$/g,"s").replace(/7/g,"t").replace(/[^a-z]/g,"");
+}
+function validatePlayerPseudo(value){
+ const pseudo=String(value||"").trim().replace(/\\s+/g," ");
+ if(!pseudo)return "Veuillez saisir un pseudo.";
+ if(pseudo.length<2||pseudo.length>20)return "Le pseudo doit contenir entre 2 et 20 caractères.";
+ if(!/^[\\p{L}\\p{N} _.-]+$/u.test(pseudo))return "Caractères non autorisés dans le pseudo.";
+ const normalized=normalizePseudoForModeration(pseudo);
+ if(blockedPseudoTerms.some(term=>normalized.includes(normalizePseudoForModeration(term))))return "Ce pseudo contient un terme interdit. Choisissez un autre pseudo.";
+ return null;
+}
+let pendingJoinNameResolve=null;
+function requestJoinPlayerName(){
+ const joinDialog=document.querySelector("#join-name-dialog"),joinInput=document.querySelector("#join-player-name"),joinError=document.querySelector("#join-name-error");
+ if(!joinDialog||!joinInput)return Promise.resolve(null);
+ return new Promise(resolve=>{pendingJoinNameResolve=resolve;joinInput.value="";if(joinError)joinError.textContent="";joinDialog.showModal();joinInput.focus();});
+}
+function finishJoinName(value){
+ if(!pendingJoinNameResolve)return;
+ const resolve=pendingJoinNameResolve;pendingJoinNameResolve=null;
+ document.querySelector("#join-name-dialog")?.close();resolve(value);
+}
+
 function showMessage(message, isError = false) {
   note.textContent = message;
   note.style.color = isError ? "#ff9c9c" : "#aeb9b2";
@@ -736,7 +769,7 @@ async function showRoom(lobbyId, privateCode = null) {
       card.className = "lobby-player-card" + (i === 0 ? " is-host" : "") + (i >= ids.length ? " is-empty" : "");
       const name = document.createElement("span");
       name.className = "lobby-player-name";
-      name.textContent = i < ids.length ? (i === 0 ? (lobby.hostName || "HÔTE") : "JOUEUR " + (i + 1)) : "EN ATTENTE";
+      name.textContent = i < ids.length ? (lobby.playerNames?.[ids[i]] || (i === 0 ? (lobby.hostName || "HÔTE") : "JOUEUR " + (i + 1))) : "EN ATTENTE";
       const state = document.createElement("span");
       state.className = "lobby-player-state";
       state.textContent = i < ids.length ? (i === 0 ? "HÔTE" : "CONNECTÉ") : "LIBRE";
@@ -847,7 +880,9 @@ function renderLobbies(lobbies) {
       join.disabled = true;
       card.classList.add("is-joining");
       try {
-        await joinLobby(lobby.id);
+        const playerName=await requestJoinPlayerName();
+        if(!playerName)return;
+        await joinLobby(lobby.id,playerName);
         await showRoom(lobby.id);
       } catch (error) {
         window.alert(error.message || "Impossible de rejoindre ce salon.");
@@ -904,6 +939,17 @@ async function startLobbyListener() {
   window.setTimeout(() => { refreshButton.disabled = false; }, 700);
 }
 
+document.querySelector("#join-name-form")?.addEventListener("submit",event=>{
+ event.preventDefault();
+ const input=document.querySelector("#join-player-name"),error=document.querySelector("#join-name-error");
+ const pseudo=String(input?.value||"").trim().replace(/\\s+/g," ");
+ const message=validatePlayerPseudo(pseudo);
+ if(message){if(error)error.textContent=message;input?.focus();return;}
+ finishJoinName(pseudo);
+});
+document.querySelector("#cancel-join-name")?.addEventListener("click",()=>finishJoinName(null));
+document.querySelector("#join-name-dialog")?.addEventListener("cancel",event=>{event.preventDefault();finishJoinName(null);});
+
 createButton.addEventListener("click", () => {
   form.reset();
   showMessage("Choisissez un pseudo et le type de salon.");
@@ -917,7 +963,9 @@ joinPrivateButton.addEventListener("click", async () => {
   if (!code) return;
   try {
     const id = code.trim().toUpperCase();
-    await joinLobby(id);
+    const playerName=await requestJoinPlayerName();
+    if(!playerName)return;
+    await joinLobby(id,playerName);
     await showRoom(id);
   } catch (error) {
     window.alert(error.message || "Impossible de rejoindre ce salon privé.");
@@ -983,11 +1031,9 @@ form.addEventListener("submit", async (event) => {
   if (event.submitter?.value !== "create") return;
   event.preventDefault();
 
-  const playerName = playerNameInput.value.trim();
-  if (!playerName) {
-    showMessage("Veuillez saisir un pseudo.", true);
-    return;
-  }
+  const playerName=playerNameInput.value.trim().replace(/\\s+/g," ");
+  const pseudoError=validatePlayerPseudo(playerName);
+  if(pseudoError){showMessage(pseudoError,true);playerNameInput.focus();return;}
 
   const submit = document.querySelector("#confirm-create");
   submit.disabled = true;
