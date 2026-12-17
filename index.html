@@ -15,17 +15,18 @@
         <span class="brand-mark" aria-hidden="true">◉</span>
         <span>CHUCHOTEMENTS <i>DANS LE NOIR</i></span>
       </a>
-      <div class="topbar-actions"><button class="button button-secondary settings-trigger" id="open-settings" type="button">⚙ PARAMÈTRES</button><span class="connection-status"><span class="status-dot"></span> EN ATTENTE</span></div>
+      <div class="topbar-actions"><span class="connection-status"><span class="status-dot"></span> RÉSEAU EN LIGNE</span><button class="button button-secondary settings-trigger" id="open-settings" type="button">⚙ PARAMÈTRES</button></div>
     </header>
 
+    <div class="home-menu" id="home-menu">
     <section class="hero" id="hero-section">
-      <p class="eyebrow">UNE EXPÉRIENCE MULTIJOUEUR</p>
-      <h1>Le silence<br><em>est votre seul allié.</em></h1>
-      <p class="intro">Dans l'obscurité, chaque bruit révèle votre présence. Écoutez. Avancez. Ne vous faites pas repérer.</p>
+      <p class="eyebrow"><span class="menu-live-dot"></span> EXPÉRIENCE DE SURVIE MULTIJOUEUR</p>
+      <h1>NE FAITES<br><em>PLUS DE BRUIT.</em></h1>
+      <p class="intro">Un labyrinthe. Une créature. Huit survivants maximum. Le moindre son peut révéler votre position. Trouvez le code et échappez-vous.</p>
+      <div class="menu-feature-list"><span>01 — EXPLORATION FPS</span><span>02 — AUDIO SPATIAL</span><span>03 — SURVIE EN ÉQUIPE</span></div>
       <div class="hero-actions">
-        <button class="button button-primary" id="create-lobby" type="button">Créer un salon</button>
-        <button class="button button-secondary" id="join-private" type="button">Rejoindre avec un code</button>
-        <button class="button button-secondary" id="refresh-lobbies" type="button">Actualiser les salons</button>
+        <button class="button button-primary menu-create-button" id="create-lobby" type="button"><span>＋</span> CRÉER UNE PARTIE</button>
+        <button class="button button-secondary" id="join-private" type="button">⌑ REJOINDRE AVEC UN CODE</button>
       </div>
     </section>
 
@@ -70,6 +71,8 @@
     </section>
 
 
+    </div>
+
     <section id="game-screen" class="game-screen" hidden aria-label="Écran de jeu">
       <div class="game-heading">
         <div>
@@ -105,10 +108,11 @@
     <section class="lobby-panel" id="public-lobbies-panel" aria-labelledby="lobbies-title">
       <div class="section-heading">
         <div>
-          <p class="eyebrow">TROUVEZ VOTRE PARTIE</p>
-          <h2 id="lobbies-title">Salons publics</h2>
+          <p class="eyebrow">NAVIGATEUR DE PARTIES <span class="menu-live-dot"></span></p>
+          <h2 id="lobbies-title">Trouver une partie</h2>
+          <p class="menu-panel-subtitle">Rejoignez un salon ouvert ou créez votre propre session.</p>
         </div>
-        <span class="capacity">MAX. 8 JOUEURS</span>
+        <div class="lobby-browser-actions"><span class="capacity">MAX. 8 JOUEURS</span><button class="button button-secondary" id="refresh-lobbies" type="button">↻ ACTUALISER</button></div>
       </div>
       <div id="lobby-list" class="lobby-list" aria-live="polite">
         <div class="empty-state">
