@@ -77,7 +77,7 @@
           <h2>Ne faites aucun bruit.</h2>
           <p id="game-player-count" class="game-subtitle">Joueurs connectés : —</p>
         </div>
-        <span class="game-status"><span class="status-dot"></span> PARTIE EN COURS</span>
+        <div class="game-heading-actions"><span class="game-status"><span class="status-dot"></span> PARTIE EN COURS</span><button class="button button-secondary fullscreen-toggle" id="fullscreen-toggle" type="button" aria-label="Activer le plein écran" title="Activer le plein écran">⛶ PLEIN ÉCRAN</button></div>
       </div>
       <div class="game-board-wrap">
         <canvas id="game-canvas" width="800" height="512" aria-label="Ancienne vue de secours du jeu."></canvas>
@@ -92,7 +92,7 @@
           </div>
         </div>
       </div>
-      <div class="desktop-key-hints" aria-label="Raccourcis clavier"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> DÉPLACER</span><span><kbd>F</kbd> LAMPE</span><span><kbd>M</kbd> SON</span><span><kbd>ESPACE</kbd> ÉCHO</span><span><kbd>ÉCHAP</kbd> LIBÉRER SOURIS</span></div>
+      <div class="desktop-key-hints" id="desktop-key-hints" aria-label="Raccourcis clavier"><span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> DÉPLACER</span><span id="key-hint-flashlight"><kbd>F</kbd> LAMPE</span><span><kbd>M</kbd> SON</span><span id="key-hint-echo" hidden><kbd>ESPACE</kbd> ÉCHO</span><span><kbd>ÉCHAP</kbd> LIBÉRER SOURIS</span></div>
       <div class="game-footer">
         <p id="game-hint">ZQSD/WASD : avancer · Souris ou flèches : regarder.</p>
         <div class="game-audio-controls"><button class="button button-secondary" id="flashlight-toggle" type="button" aria-pressed="true">LAMPE <kbd>F</kbd></button><button class="button button-secondary" id="footstep-sound" type="button" aria-pressed="true">SON <kbd>M</kbd></button><button class="button button-primary creature-echo-button" id="creature-echo" type="button" hidden>ÉCHO <kbd>Espace</kbd></button><label for="footstep-volume">VOLUME</label><input id="footstep-volume" type="range" min="0" max="100" value="55"></div>
