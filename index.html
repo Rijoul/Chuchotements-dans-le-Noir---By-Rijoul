@@ -154,6 +154,18 @@
       <p class="form-note" id="dialog-note">La création des salons sera activée après la configuration de Firestore.</p>
     </form>
   </dialog>
+  <dialog id="join-name-dialog" class="modal">
+    <form method="dialog" id="join-name-form" class="modal-card">
+      <button class="modal-close" id="cancel-join-name" type="button" aria-label="Annuler">×</button>
+      <p class="eyebrow">REJOINDRE UNE PARTIE</p>
+      <h2>Choisissez votre pseudo</h2>
+      <label for="join-player-name">Votre pseudo</label>
+      <input id="join-player-name" name="join-player-name" maxlength="20" minlength="2" autocomplete="nickname" placeholder="Votre pseudo" required>
+      <p class="form-note" id="join-name-error" role="alert"></p>
+      <small class="form-note">Les pseudos contenant des insultes ou des termes inappropriés sont refusés.</small>
+      <button class="button button-primary" type="submit">Rejoindre le salon</button>
+    </form>
+  </dialog>
   <dialog id="settings-dialog" class="modal settings-dialog">
     <div class="modal-card">
       <button class="modal-close" id="close-settings" type="button" aria-label="Fermer">×</button>
