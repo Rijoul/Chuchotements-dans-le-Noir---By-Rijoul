@@ -136,9 +136,11 @@ export async function startLobbyGame(lobbyId, creatureUid) {
       throw new Error("Le salon dépasse le nombre maximal de joueurs.");
     }
 
+    const gameCode=String(Math.floor(Math.random()*10000)).padStart(4,"0");
     transaction.update(lobbyRef, {
       status: "in_progress",
       creatureUid,
+      gameCode,
       updatedAt: serverTimestamp()
     });
   });
