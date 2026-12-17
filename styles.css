@@ -512,3 +512,24 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:19px
 .exit-code-entry label{flex:1 1 100%;font:10px "DM Mono",monospace;color:#c6d6c9}
 .exit-code-entry input{width:125px;padding:12px;background:#050906;border:1px solid #809583;border-radius:6px;color:#fff;text-align:center;font:700 22px "DM Mono",monospace;letter-spacing:.3em}
 @media(max-width:700px){.game-objective-hud{top:54px;width:calc(100vw - 16px);padding:8px;gap:7px;font-size:9px}.game-action-control{min-height:40px;padding:9px 12px!important}.exit-code-entry input{width:108px}}
+
+
+/* Cinématique de fin de partie */
+.game-end-overlay[hidden]{display:none!important}
+.game-end-overlay{position:absolute;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;
+ background:radial-gradient(ellipse at center,rgba(26,35,29,.92) 0%,rgba(4,7,5,.97) 48%,#000 100%);
+ color:#f1f5f0;text-align:center;pointer-events:none;opacity:1}
+.game-end-vignette{position:absolute;inset:-30%;background:conic-gradient(from 0deg,transparent 0 25%,rgba(184,210,190,.08) 30%,transparent 38% 62%,rgba(184,210,190,.06) 70%,transparent 78%);
+ filter:blur(22px);opacity:0}
+.game-end-content{position:relative;z-index:1;padding:28px;max-width:min(90vw,650px);transform:translateY(22px) scale(.94);opacity:0}
+.game-end-kicker{display:block;color:#a8b8aa;font:10px "DM Mono",monospace;letter-spacing:.42em}
+.game-end-title{margin:18px 0 10px;font:800 clamp(38px,9vw,88px)/.95 "DM Mono",monospace;letter-spacing:.08em;text-shadow:0 0 28px rgba(207,231,211,.25)}
+.game-end-detail{margin:0;color:#c0c9c1;font:clamp(11px,2vw,15px) "DM Mono",monospace;letter-spacing:.08em}
+.game-end-line{display:block;width:0;height:2px;margin:26px auto 0;background:#dce9dd;box-shadow:0 0 18px #b8d5be}
+.game-end-animate .game-end-vignette{animation:gameEndVignette 1.8s ease-out forwards}
+.game-end-animate .game-end-content{animation:gameEndReveal .9s cubic-bezier(.16,.84,.28,1) .15s forwards}
+.game-end-animate .game-end-line{animation:gameEndLine .8s ease-out 1s forwards}
+@keyframes gameEndVignette{0%{opacity:0;transform:rotate(0) scale(.8)}100%{opacity:1;transform:rotate(28deg) scale(1.15)}}
+@keyframes gameEndReveal{0%{opacity:0;transform:translateY(22px) scale(.94);filter:blur(12px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes gameEndLine{to{width:min(260px,60vw)}}
+@media(prefers-reduced-motion:reduce){.game-end-animate .game-end-vignette,.game-end-animate .game-end-content,.game-end-animate .game-end-line{animation:none;opacity:1;transform:none;filter:none}.game-end-animate .game-end-line{width:min(260px,60vw)}}
