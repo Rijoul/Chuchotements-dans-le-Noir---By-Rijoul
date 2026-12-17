@@ -93,17 +93,17 @@ function updateFootsteps(timestamp,moving){
   lastStepTime=timestamp;
  }
 }
-function playAcousticTone(distance=0,relative=0,kind="echo"){
+function playAcousticTone(distance=0,relative=0,kind="echo",occlusion=1){
  if(!audioContext||audioContext.state!=="running")return;
  const t=audioContext.currentTime;
  const attenuation=Math.max(0,1-distance/(kind==="echo"?42:24));
  const gain=audioContext.createGain(),osc=audioContext.createOscillator();
  const panner=audioContext.createStereoPanner?audioContext.createStereoPanner():null;
- const volume=(kind==="echo" ? .24 : .11)*attenuation*attenuation;
+ const volume=(kind==="echo" ? .24 : .15)*attenuation*attenuation*Math.max(.08,occlusion);
  osc.type=kind==="echo"?"sine":"triangle";
  osc.frequency.setValueAtTime(kind==="echo"?180:72,t);
  osc.frequency.exponentialRampToValueAtTime(kind==="echo"?680:48,t+(kind==="echo"?.48:.12));
- gain.gain.setValueAtTime(Math.max(.001,volume),t);
+ gain.gain.setValueAtTime(Math.max(.001,volume),t);\n  if(occlusion<.99){const muffler=audioContext.createBiquadFilter();muffler.type="lowpass";muffler.frequency.value=900+occlusion*2600;osc.connect(muffler);muffler.connect(gain);} 
  gain.gain.exponentialRampToValueAtTime(.001,t+(kind==="echo"?.62:.16));
  if(panner){panner.pan.value=Math.max(-1,Math.min(1,Math.sin(relative)));osc.connect(gain);gain.connect(panner);panner.connect(audioContext.destination);}
  else{osc.connect(gain);gain.connect(audioContext.destination);}
@@ -111,7 +111,7 @@ function playAcousticTone(distance=0,relative=0,kind="echo"){
 }
 function playRemoteAcoustic(uid,state){
  const now=Date.now(),previous=remoteSoundTimes.get(uid)||0;
- if(state.hidden===true||state.moving!==true||realtimeUid!==creatureUid||now-previous<430)return;
+ if(state.hidden===true||state.moving!==true||now-previous<430)return;
  const local=game3d?.getPlayerState();if(!local)return;
  const dx=state.x-local.x,dz=state.z-local.z,distance=Math.hypot(dx,dz);
  const forwardX=-Math.sin(local.yaw),forwardZ=-Math.cos(local.yaw);
@@ -123,7 +123,7 @@ function playRemoteEcho(uid,state){
  const at=Number(state.echoAt)||0;if(!at)return;
  const key="echo:"+uid,previous=remoteSoundTimes.get(key)||0;if(at===previous)return;
  const local=game3d?.getPlayerState();
- if(local){const dx=state.x-local.x,dz=state.z-local.z,dist=Math.hypot(dx,dz),fx=-Math.sin(local.yaw),fz=-Math.cos(local.yaw);playAcousticTone(dist,Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),"echo");}
+ if(local){const dx=state.x-local.x,dz=state.z-local.z,dist=Math.hypot(dx,dz),fx=-Math.sin(local.yaw),fz=-Math.cos(local.yaw);playAcousticTone(dist,Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),"echo",game3d?.getSoundOcclusion?.(local,state)??1);}
  remoteSoundTimes.set(key,at);
 }
 function updateCreatureControls(){if(creatureEchoButton)creatureEchoButton.hidden=!game3d||realtimeUid!==creatureUid;}
