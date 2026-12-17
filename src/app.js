@@ -490,7 +490,7 @@ function processGameTimers(){
  }
  game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,...(gameConditions.get(uid)||{})})));
 }
-codeSubmit?.addEventListener("click",()=>sendGameAction("code",realtimeUid,{code:String(codeInput?.value||"").replace(/\\D/g,"").slice(0,4)}));
+codeSubmit?.addEventListener("click",()=>sendGameAction("code",realtimeUid,{code:String(codeInput?.value||"").replace(/\D/g,"").slice(0,4)}));
 codeInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();codeSubmit?.click();}});
 creatureEchoButton?.addEventListener("click",()=>{
  if(!game3d||realtimeUid!==creatureUid||!game3d.emitEcho())return;
