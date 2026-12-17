@@ -6,7 +6,7 @@ import { createFlashlight } from "./lighting.js";
 import { createRemoteHuman, createRemoteCreature } from "./characters.js";
 import { createAcousticVision } from "./acoustics.js";
 
-export function createLabyrinthGame3D(container) {
+export function createLabyrinthGame3D(container, options = {}) {
   if (!(container instanceof HTMLElement)) {
     throw new TypeError("Le moteur 3D nécessite un élément HTML valide.");
   }
@@ -36,7 +36,7 @@ export function createLabyrinthGame3D(container) {
   renderer.domElement.setAttribute("aria-label", "Exploration 3D à la première personne");
   container.appendChild(renderer.domElement);
 
-  const world = createLabyrinthWorld(scene);
+  const world = createLabyrinthWorld(scene, options);
   const flashlight = createFlashlight(camera);
   scene.add(flashlight.ambient);
   scene.add(camera);
@@ -159,6 +159,10 @@ export function createLabyrinthGame3D(container) {
     updateRemotePlayers,
     setPlayerSpawn,
     setHidden,
+    setPlayerDisabled(enabled){controls.setDisabled(enabled);},
+    getExitPosition(){return world.getExitPosition();},
+    getCodeBoardPosition(){return world.getCodeBoardPosition();},
+    setExitUnlocked(value){world.setExitUnlocked(value);},
     getSpawnAssignments,
     setCreatureMode,
     emitEcho,
