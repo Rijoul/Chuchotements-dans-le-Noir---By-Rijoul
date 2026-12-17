@@ -201,7 +201,6 @@ function attachRtcData(peerUid,channel,hostSide){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
     updateCreatureControls();
-  updateCreatureControls();
    }
    const seen=new Set();
    for(const p of packet.players||[]){
@@ -278,6 +277,7 @@ async function startMultiplayer(lobby){
  if(!window.AblyPubSub?.createClient){setNetworkStatus("Bibliothèque Ably Pub/Sub v3 indisponible");return;}
  const user=await playerReady;realtimeUid=user.uid;realtimeLobbyId=lobby.id;realtimeLobby=lobby;
  game3d?.setCreatureMode(realtimeUid===creatureUid);
+ updateCreatureControls();
  setNetworkStatus("Connexion au service de signalisation…");
  realtimeClient=window.AblyPubSub.createClient({authCallback:async(_params,callback)=>{
   try{
