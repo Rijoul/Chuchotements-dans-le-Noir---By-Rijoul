@@ -55,12 +55,12 @@ export function createLabyrinthGame3D(container) {
 
   const remoteCharacters = new Map();
   const echoWave = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 28, 18),
-    new THREE.MeshBasicMaterial({ color: 0x8bdcff, wireframe: true, transparent: true, opacity: 0.72, depthWrite: false })
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.MeshBasicMaterial({ color: 0x8bdcff, wireframe: true, transparent: true, opacity: 0.96, depthWrite: false, depthTest: false, toneMapped: false })
   );
   echoWave.visible = false;
   echoWave.userData.acousticEffect = true;
-  echoWave.renderOrder = 20;
+  echoWave.renderOrder = 100;
   scene.add(echoWave);
   let remoteEchoAt = 0;
   function updateEchoWave(now) {
@@ -68,9 +68,9 @@ export function createLabyrinthGame3D(container) {
     if (age < 0 || age > 1650) { echoWave.visible = false; return; }
     echoWave.visible = true;
     const progress = age / 1650;
-    const radius = 0.25 + progress * 24;
+    const radius = 0.25 + progress * 32;
     echoWave.scale.set(radius, radius, radius);
-    echoWave.material.opacity = 0.72 * (1 - progress);
+    echoWave.material.opacity = 0.96 * (1 - progress);
   }
   function updateRemotePlayers(players) {
     const active = new Set();
