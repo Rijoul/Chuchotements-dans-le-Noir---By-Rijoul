@@ -975,13 +975,30 @@ joinPrivateButton.addEventListener("click", async () => {
 });
 
 
-exitGameButton?.addEventListener("click", async () => {
+async function returnToSiteHome(){
  if(!activeLobbyId||leavingRoom)return;
- leavingRoom=true;exitGameButton.disabled=true;leaveRoomButton.disabled=true;
- try{await leaveLobby(activeLobbyId);stopGameScreen();hideRoom();}
- catch(error){console.error("Quitter la partie:",error);window.alert(error.message||"Impossible de quitter la partie.");}
- finally{leavingRoom=false;exitGameButton.disabled=false;leaveRoomButton.disabled=false;}
-});
+ leavingRoom=true;
+ if(exitGameButton)exitGameButton.disabled=true;
+ if(leaveRoomButton)leaveRoomButton.disabled=true;
+ const endHome=document.querySelector("#game-end-home");
+ if(endHome)endHome.disabled=true;
+ try{
+  await leaveLobby(activeLobbyId);
+  stopGameScreen();
+  hideRoom();
+  window.scrollTo({top:0,behavior:"smooth"});
+ }catch(error){
+  console.error("Retour à l’accueil :",error);
+  window.alert(error.message||"Impossible de quitter le salon.");
+ }finally{
+  leavingRoom=false;
+  if(exitGameButton)exitGameButton.disabled=false;
+  if(leaveRoomButton)leaveRoomButton.disabled=false;
+  if(endHome)endHome.disabled=false;
+ }
+}
+exitGameButton?.addEventListener("click",returnToSiteHome);
+document.querySelector("#game-end-home")?.addEventListener("click",returnToSiteHome);
 
 leaveRoomButton.addEventListener("click", async () => {
   if (!activeLobbyId || leavingRoom) return;
