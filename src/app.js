@@ -57,6 +57,7 @@ const codeInput=document.querySelector("#exit-code-input");
 const codeSubmit=document.querySelector("#submit-exit-code");
 const codeClose=document.querySelector("#close-exit-code");
 const keypadInteractButton=document.querySelector("#use-exit-keypad");
+const desktopInteractHint=document.querySelector("#desktop-interact-hint");
 let codePanelOpen=false;
 let game3d = null;
 let flashlightEnabled = true;
@@ -232,6 +233,7 @@ function refreshGameHud(){
  const nearKeypad=gameDistance(local,keypad)<=2.8;
  const canUseKeypad=Boolean(nearKeypad&&!exitUnlocked&&!isCreature&&!local?.eliminated&&!gameWinner);
  if(keypadInteractButton){keypadInteractButton.hidden=!(canUseKeypad&&!codePanelOpen);keypadInteractButton.onclick=openExitCodePanel;}
+ if(desktopInteractHint)desktopInteractHint.hidden=!(canSleep||canWake||(canUseKeypad&&!codePanelOpen));
  if(codeEntry)codeEntry.hidden=!(canUseKeypad&&codePanelOpen);
  if(objectiveStatus)objectiveStatus.textContent=gameWinner?(gameWinner===realtimeUid?"VOUS AVEZ GAGNÉ !":"LA PARTIE EST TERMINÉE"):(exitUnlocked?"La sortie est ouverte : rejoignez la porte !":"Trouvez le panneau qui révèle le code, puis rejoignez la sortie.");
  if(conditionStatus){const c=gameConditions.get(realtimeUid)||{};conditionStatus.textContent=c.eliminated?"ÉLIMINÉ":c.sleeping?"ENDORMI — "+Math.max(0,Math.ceil((c.wakeAt-Date.now())/1000))+" s":"";}
