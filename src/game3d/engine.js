@@ -54,6 +54,24 @@ export function createLabyrinthGame3D(container) {
   }
 
   const remoteCharacters = new Map();
+  const echoWave = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 28, 18),
+    new THREE.MeshBasicMaterial({ color: 0x8bdcff, wireframe: true, transparent: true, opacity: 0.72, depthWrite: false })
+  );
+  echoWave.visible = false;
+  echoWave.userData.acousticEffect = true;
+  echoWave.renderOrder = 20;
+  scene.add(echoWave);
+  let remoteEchoAt = 0;
+  function updateEchoWave(now) {
+    const age = now - remoteEchoAt;
+    if (age < 0 || age > 1650) { echoWave.visible = false; return; }
+    echoWave.visible = true;
+    const progress = age / 1650;
+    const radius = 0.25 + progress * 24;
+    echoWave.scale.set(radius, radius, radius);
+    echoWave.material.opacity = 0.72 * (1 - progress);
+  }
   function updateRemotePlayers(players) {
     const active = new Set();
     for (const player of players) {
@@ -67,6 +85,10 @@ export function createLabyrinthGame3D(container) {
         remoteCharacters.set(player.uid,character);
       }
       character.update(player);
+      if (role === "creature" && Number(player.echoAt) > remoteEchoAt) {
+        remoteEchoAt = Number(player.echoAt);
+        echoWave.position.set(player.x, (Number(player.y) || 1.5), player.z);
+      }
       character.group.visible = !creatureMode && player.hidden !== true;
     }
     for (const [uid, character] of remoteCharacters) {
@@ -131,6 +153,7 @@ export function createLabyrinthGame3D(container) {
     previousTime = time;
     const moving=controls.update(delta);
     movementListener(moving,time);
+    updateEchoWave(performance.timeOrigin + time);
     acousticVision.update(time);
     renderer.render(scene, camera);
     frameId = requestAnimationFrame(frame);
@@ -167,6 +190,9 @@ export function createLabyrinthGame3D(container) {
       remoteCharacters.clear();
       flashlight.dispose();
       acousticVision.dispose();
+      scene.remove(echoWave);
+      echoWave.geometry.dispose();
+      echoWave.material.dispose();
       world.dispose();
       scene.remove(flashlight.ambient);
       scene.remove(camera);
