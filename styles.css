@@ -656,3 +656,111 @@ footer{color:#a88b6b}
  #public-lobbies-panel .section-heading h2{font-size:23px}
  #public-lobbies-panel .lobby-card{border-radius:15px;padding:13px}
 }
+
+
+/* =========================================================
+   MENU — TYPOGRAPHIE & CONTRÔLES PREMIUM, INSPIRATION APPLE
+   ========================================================= */
+#home-menu{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",
+    "Helvetica Neue",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+#home-menu .eyebrow{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:10px;font-weight:650;letter-spacing:.13em;line-height:1.4;
+  color:#d5b993;
+}
+#home-menu .hero h1{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  font-size:clamp(48px,6.2vw,86px);font-weight:750;line-height:.98;
+  letter-spacing:-.065em;text-wrap:balance;
+}
+#home-menu .hero h1 em{font-style:normal;font-weight:650;letter-spacing:-.06em}
+#home-menu .intro{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:clamp(14px,1.1vw,16px);font-weight:400;line-height:1.65;
+  letter-spacing:-.012em;color:#d0bea6;max-width:430px;
+}
+#home-menu .menu-feature-list{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:10px;font-weight:600;letter-spacing:.055em;color:#c3a887;
+}
+#home-menu .hero-actions .button,
+#home-menu .lobby-browser-actions .button,
+#home-menu .lobby-card .button{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:13px;font-weight:600;letter-spacing:-.01em;text-align:center;
+  min-height:46px;padding:0 20px;border-radius:999px;
+  transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease;
+}
+#home-menu .hero-actions .button-primary{
+  color:#24170f;background:linear-gradient(180deg,#f0d7b4,#d8b58c);
+  border:1px solid rgba(255,244,225,.52);
+  box-shadow:0 5px 18px rgba(8,5,2,.22),inset 0 1px rgba(255,255,255,.55);
+}
+#home-menu .hero-actions .button-primary:hover{
+  background:linear-gradient(180deg,#f7e3c8,#e3c29c);
+  box-shadow:0 8px 24px rgba(8,5,2,.28),inset 0 1px rgba(255,255,255,.7);
+  transform:translateY(-1px);
+}
+#home-menu .hero-actions .button-secondary,
+#home-menu .lobby-browser-actions .button{
+  color:#f0dfc7;background:rgba(255,238,215,.075);
+  border:1px solid rgba(239,215,184,.22);
+  box-shadow:inset 0 1px rgba(255,255,255,.07);
+}
+#home-menu .hero-actions .button-secondary:hover,
+#home-menu .lobby-browser-actions .button:hover{
+  background:rgba(255,238,215,.14);border-color:rgba(239,215,184,.42);
+  transform:translateY(-1px);
+}
+#home-menu .menu-create-button{justify-content:center;gap:10px}
+#home-menu .menu-create-button span{font-size:19px;font-weight:400}
+#public-lobbies-panel .section-heading h2{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  font-size:clamp(25px,2.4vw,32px);font-weight:700;letter-spacing:-.045em;line-height:1.12;
+}
+#public-lobbies-panel .menu-panel-subtitle{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:13px;line-height:1.55;letter-spacing:-.01em;color:#d0bea6;
+}
+#public-lobbies-panel .capacity{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:11px;font-weight:600;letter-spacing:.015em;
+}
+#public-lobbies-panel .lobby-card{
+  display:flex;align-items:center;gap:14px;border-radius:20px;
+  padding:15px 17px;
+}
+#public-lobbies-panel .lobby-info strong{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  font-size:15px;font-weight:650;letter-spacing:-.02em;
+}
+#public-lobbies-panel .lobby-info small,
+#public-lobbies-panel .lobby-count{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:12px;font-weight:450;letter-spacing:0;line-height:1.5;
+}
+#public-lobbies-panel .lobby-card .button{min-height:38px;padding:0 17px;font-size:12px}
+#public-lobbies-panel .empty-state p{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  font-size:16px;font-weight:600;letter-spacing:-.02em;
+}
+#public-lobbies-panel .empty-state small{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  font-size:13px;letter-spacing:0;line-height:1.5;
+}
+#public-lobbies-panel .empty-symbol{font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:38px}
+#home-menu button:focus-visible{
+  outline:3px solid rgba(244,215,177,.8);outline-offset:3px;
+}
+#home-menu button:active{transform:scale(.985)}
+@media(max-width:700px){
+ #home-menu .hero h1{font-size:clamp(43px,11vw,65px)}
+ #home-menu .intro{font-size:14px;line-height:1.6}
+ #home-menu .hero-actions .button{min-height:48px;padding:0 13px;font-size:12px}
+ #public-lobbies-panel .section-heading h2{font-size:24px}
+ #public-lobbies-panel .lobby-info strong{font-size:14px}
+}
