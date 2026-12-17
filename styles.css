@@ -934,7 +934,7 @@ body:not(.is-playing){
   background-image:
     linear-gradient(90deg,rgba(18,12,8,.78) 0%,rgba(24,16,10,.58) 48%,rgba(20,13,8,.62) 100%),
     linear-gradient(0deg,rgba(18,12,8,.62),rgba(18,12,8,.12) 48%,rgba(18,12,8,.36)),
-    url("./home-horror-bg.svg");
+    url("./home-backrooms.jpg");
   background-position:center,center,center 46%;
   background-size:cover,cover,cover;
   background-repeat:no-repeat;
@@ -968,4 +968,37 @@ body:not(.is-playing)>.app-shell>.topbar{
 }
 @media(max-width:700px){
  body:not(.is-playing){background-position:center,center,54% center;background-attachment:scroll}
+}
+
+
+/* Correctif fond accueil : image originale plein écran, plein viewport */
+html,body{min-height:100%;width:100%}
+body:not(.is-playing){
+  min-height:100vh;
+  background-color:#21170f;
+  background-image:
+    linear-gradient(90deg,rgba(18,12,8,.66) 0%,rgba(24,16,10,.34) 48%,rgba(20,13,8,.48) 100%),
+    linear-gradient(0deg,rgba(18,12,8,.38),rgba(18,12,8,.06) 48%,rgba(18,12,8,.24)),
+    url("./home-backrooms.jpg");
+  background-position:center,center,center center;
+  background-size:cover,cover,cover;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+  background-origin:border-box;
+}
+body:not(.is-playing)::before{
+  position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(15,10,6,.10),rgba(15,10,6,.22));
+  opacity:1;
+}
+body:not(.is-playing) .app-shell{
+  min-height:100vh;width:100%;background:transparent;
+}
+body:not(.is-playing) .app-shell:before{pointer-events:none}
+@media(max-width:700px){
+ body:not(.is-playing){
+   background-position:center,center,center center;
+   background-attachment:scroll;
+   background-size:cover,cover,cover;
+ }
 }
