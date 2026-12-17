@@ -79,7 +79,7 @@
         </div>
         <div class="game-heading-actions"><span class="game-status"><span class="status-dot"></span> PARTIE EN COURS</span><button class="button button-secondary fullscreen-toggle" id="fullscreen-toggle" type="button" aria-label="Activer le plein écran" title="Activer le plein écran">⛶ PLEIN ÉCRAN</button></div>
       </div>
-      <div class="game-board-wrap">
+      <div class="game-objective-hud" id="game-objective-hud"><span id="game-objective-status">Trouvez le code et la sortie.</span><span id="game-player-condition"></span><button class="button button-danger" id="sleep-player" type="button" hidden>ENDORMIR</button><button class="button button-secondary" id="wake-player" type="button" hidden>RÉVEILLER</button><div class="exit-code-entry" id="exit-code-entry" hidden><label for="exit-code-input">CODE DE SORTIE</label><input id="exit-code-input" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000"><button class="button button-primary" id="submit-exit-code" type="button">OUVRIR</button></div></div><div class="game-board-wrap">
         <canvas id="game-canvas" width="800" height="512" aria-label="Ancienne vue de secours du jeu."></canvas>
         <div id="game3d-container" aria-label="Labyrinthe souterrain en 3D" hidden></div>
         <div class="touch-look-area" id="touch-look-area" aria-label="Glisser pour regarder autour"></div>
