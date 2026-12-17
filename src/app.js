@@ -182,6 +182,7 @@ let realtimeClient=null, realtimeChannel=null, realtimeUid=null, realtimeLobbyId
 let readyRetryTimer=null, stateSendTimer=null;
 let gameTickTimer=null;
 let gameCode="0000",exitUnlocked=false,gameWinner=null;
+let nearbySleepTargetUid=null,nearbyWakeTargetUid=null;
 const gameConditions=new Map();
 function gameDistance(a,b){return a&&b?Math.hypot(Number(a.x)-Number(b.x),Number(a.z)-Number(b.z)):Infinity;}
 function currentLocalState(){return game3d?.getPlayerState()||null;}
@@ -591,9 +592,12 @@ codeInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.prev
 codeClose?.addEventListener("click",closeExitCodePanel);
 keypadInteractButton?.addEventListener("click",openExitCodePanel);
 window.addEventListener("keydown",event=>{
- if(event.code==="KeyE"&&!event.repeat&&!gameScreen.hidden&&!event.target?.matches?.("input,textarea,select")){
+ if(event.code==="KeyE"&&!event.repeat&&!gameScreen.hidden&&!event.target?.matches?.("input,textarea,select,button")){
   event.preventDefault();
-  if(codePanelOpen)closeExitCodePanel();else openExitCodePanel();
+  if(codePanelOpen){closeExitCodePanel();return;}
+  if(nearbySleepTargetUid){sendGameAction("sleep",nearbySleepTargetUid);return;}
+  if(nearbyWakeTargetUid){sendGameAction("wake",nearbyWakeTargetUid);return;}
+  openExitCodePanel();
  }
  if(event.code==="Escape"&&codePanelOpen){event.preventDefault();closeExitCodePanel();}
 });
