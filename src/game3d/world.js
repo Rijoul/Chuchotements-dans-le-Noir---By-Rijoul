@@ -10,6 +10,7 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   const wallMeshes = [];
   const obstacleBoxes = [];
   const propMeshes = [];
+  const propGroups = [];
   const propMaterials = [];
   const propTextures = [];
   function cellPosition(row, column) {
@@ -219,10 +220,44 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
   const boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;propTextures.push(boardTexture);
   const boardMaterial=new THREE.MeshStandardMaterial({map:boardTexture,roughness:.82,metalness:.12});
   propMaterials.push(boardMaterial);
-  const boardPos=cellPosition(13,13);
-  const board=new THREE.Mesh(new THREE.BoxGeometry(1.75,1.02,.12),woodMaterial);board.position.set(boardPos.x,1.62,boardPos.z);board.castShadow=true;scene.add(board);propMeshes.push(board);
-  const boardFace=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);boardFace.position.set(boardPos.x,1.63,boardPos.z-.071);boardFace.rotation.y=Math.PI;scene.add(boardFace);propMeshes.push(boardFace);
-  const boardFaceBack=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);boardFaceBack.position.set(boardPos.x,1.63,boardPos.z+.071);scene.add(boardFaceBack);propMeshes.push(boardFaceBack);
+  // Choix pseudo-aléatoire déterministe à partir du code de la manche :
+  // chaque joueur voit ainsi exactement le même panneau, fixé sur un vrai mur.
+  let boardSeed=2166136261;
+  for(const char of String(code)){boardSeed^=char.charCodeAt(0);boardSeed=Math.imul(boardSeed,16777619);}
+  const boardRandom=()=>{boardSeed=(boardSeed+0x6D2B79F5)|0;let t=boardSeed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+  const boardMounts=[];
+  const mountDirections=[
+    {dr:0,dc:1,nx:1,nz:0,yaw:Math.PI/2},
+    {dr:0,dc:-1,nx:-1,nz:0,yaw:-Math.PI/2},
+    {dr:1,dc:0,nx:0,nz:1,yaw:0},
+    {dr:-1,dc:0,nx:0,nz:-1,yaw:Math.PI}
+  ];
+  for(let row=1;row<rows-1;row++){
+    for(let column=1;column<columns-1;column++){
+      if(LABYRINTH_LAYOUT[row][column]!=="1")continue;
+      if(Math.abs(row-1)+Math.abs(column-13)<4)continue;
+      for(const direction of mountDirections){
+        if(LABYRINTH_LAYOUT[row+direction.dr]?.[column+direction.dc]!=="0")continue;
+        boardMounts.push({row,column,...direction});
+      }
+    }
+  }
+  if(!boardMounts.length)throw new Error("Aucun mur disponible pour placer le panneau du code.");
+  const selectedMount=boardMounts[Math.floor(boardRandom()*boardMounts.length)];
+  const wallCenter=cellPosition(selectedMount.row,selectedMount.column);
+  const boardPos={
+    x:wallCenter.x+selectedMount.nx*(cellSize/2+.065),
+    z:wallCenter.z+selectedMount.nz*(cellSize/2+.065)
+  };
+  const boardGroup=new THREE.Group();
+  boardGroup.position.set(boardPos.x,0,boardPos.z);
+  boardGroup.rotation.y=selectedMount.yaw;
+  scene.add(boardGroup);
+  propGroups.push(boardGroup);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(1.75,1.02,.12),woodMaterial);
+  board.position.set(0,1.62,0);board.castShadow=true;boardGroup.add(board);propMeshes.push(board);
+  const boardFace=new THREE.Mesh(new THREE.PlaneGeometry(1.58,.82),boardMaterial);
+  boardFace.position.set(0,1.63,.061);boardGroup.add(boardFace);propMeshes.push(boardFace);
 
   // Porte de sortie verrouillée par un clavier à quatre chiffres, au fond du labyrinthe.
   const exitCell=cellPosition(1,13),doorX=exitCell.x+cellSize/2-.16;
@@ -291,6 +326,7 @@ export function createLabyrinthWorld(scene, { code = "0000" } = {}) {
       for(const material of propMaterials)material.dispose();
       for(const texture of propTextures)texture.dispose();
       scene.remove(exitGroup);
+      for(const group of propGroups)scene.remove(group);
       for (const mesh of wallMeshes) {
         scene.remove(mesh);
       }
