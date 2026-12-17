@@ -55,9 +55,8 @@ const roomCode = document.querySelector("#room-code");
 const leaveRoomButton = document.querySelector("#leave-room");
 const deleteRoomButton = document.querySelector("#delete-room");
 const startGameButton = document.querySelector("#start-game");
-const creatureSelection = document.querySelector("#creature-selection");
-const creaturePlayerSelect = document.querySelector("#creature-player-select");
 let creatureUid = null;
+let rouletteLobbyId = null;
 const lobbyPlayerSlots = document.querySelector("#lobby-player-slots");
 const lobbySceneName = document.querySelector("#lobby-scene-name");
 const lobbySceneCode = document.querySelector("#lobby-scene-code");
@@ -444,6 +443,51 @@ function gameLoop(timestamp){
  }
  drawGameScene();gameFrame=window.requestAnimationFrame(gameLoop);
 }
+function playCreatureRoulette(lobby) {
+  const overlay = document.querySelector("#creature-roulette");
+  const nameNode = document.querySelector("#roulette-player-name");
+  const statusNode = document.querySelector("#roulette-status");
+  const players = Array.isArray(lobby.playerUids) ? lobby.playerUids : [];
+  if (!overlay || !nameNode || !players.length || !lobby.creatureUid) return Promise.resolve();
+
+  const labels = players.map((uid, index) =>
+    uid === lobby.hostUid ? (lobby.hostName || "HÔTE") : "JOUEUR " + (index + 1)
+  );
+  const winnerIndex = players.indexOf(lobby.creatureUid);
+  if (winnerIndex < 0) return Promise.resolve();
+
+  overlay.hidden = false;
+  overlay.classList.remove("is-revealed");
+  statusNode.textContent = "DÉSIGNATION DE LA CRÉATURE";
+  nameNode.textContent = "…";
+  const duration = 5200;
+  const startedAt = performance.now();
+  let tick = 0;
+
+  return new Promise(resolve => {
+    const spin = () => {
+      const elapsed = performance.now() - startedAt;
+      const progress = Math.min(1, elapsed / duration);
+      const index = progress >= 1
+        ? winnerIndex
+        : (tick++ + Math.floor(elapsed / 110)) % labels.length;
+      nameNode.textContent = labels[index];
+      if (progress < 1) {
+        const delay = 55 + Math.pow(progress, 3) * 420;
+        window.setTimeout(spin, delay);
+        return;
+      }
+      overlay.classList.add("is-revealed");
+      statusNode.textContent = "LA CRÉATURE A ÉTÉ CHOISIE";
+      window.setTimeout(() => {
+        overlay.hidden = true;
+        resolve();
+      }, 1900);
+    };
+    spin();
+  });
+}
+
 async function showGameScreen(lobby){
  document.body.classList.add("is-playing");
  requestGameFullscreen().catch(()=>{});
@@ -651,23 +695,12 @@ async function showRoom(lobbyId, privateCode = null) {
     }
 
     const isHost = lobby.hostUid === currentUid;
-    if(typeof lobby.creatureUid === "string") creatureUid=lobby.creatureUid;
-    if(creatureSelection){
-      creatureSelection.hidden=!(isHost && lobby.status==="waiting");
-      if(isHost && lobby.status==="waiting"){
-        const previous=creaturePlayerSelect.value;
-        creaturePlayerSelect.replaceChildren();
-        for(const [index,uid] of (lobby.playerUids||[]).entries()){
-          const option=document.createElement("option");option.value=uid;
-          option.textContent=uid===lobby.hostUid?(lobby.hostName||"Hôte"):"Joueur "+(index+1);
-          creaturePlayerSelect.append(option);
-        }
-        if((lobby.playerUids||[]).includes(previous))creaturePlayerSelect.value=previous;
-        else creaturePlayerSelect.value=lobby.hostUid;
-      }
-    }
     if (lobby.status === "in_progress") {
-      showGameScreen(lobby);
+      if (typeof lobby.creatureUid === "string") creatureUid = lobby.creatureUid;
+      if (rouletteLobbyId !== lobby.id) {
+        rouletteLobbyId = lobby.id;
+        playCreatureRoulette(lobby).then(() => showGameScreen(lobby));
+      }
       return;
     }
     stopGameScreen();
@@ -875,8 +908,7 @@ startGameButton.addEventListener("click", async () => {
   if (!activeLobbyId || startGameButton.disabled) return;
   startGameButton.disabled = true;
   try {
-    creatureUid=creaturePlayerSelect?.value||null;
-    await startLobbyGame(activeLobbyId, creatureUid);
+    await startLobbyGame(activeLobbyId);
   } catch (error) {
     window.alert(error.message || "Impossible de démarrer la partie.");
   } finally {
