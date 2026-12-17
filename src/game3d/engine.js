@@ -98,25 +98,14 @@ export function createLabyrinthGame3D(container) {
   }
 
   let creatureMode=false;
-  let hiddenInLocker=false;
   let flashlightUserEnabled=true;
   let lastEchoAt=0;
   function getPlayerState(){return {...controls.getPlayerState(),echoAt:lastEchoAt};}
   function emitEcho(){if(!creatureMode)return false;lastEchoAt=Date.now();return acousticVision.emitEcho();}
   function emitFootstep(){acousticVision.emitFootstep();}
-  function interact(){
-    const result=world.interact(controls.getPlayerState());
-    if(result.ok && result.type==="hideout"){
-      hiddenInLocker=result.hidden;
-      controls.setHidden(hiddenInLocker);
-    }
-    return result;
-  }
-  function getWorldState(){return world.getInteractablesState();}
   function setPlayerSpawn(p){if(p&&[p.x,p.y,p.z].every(Number.isFinite))controls.setPosition(p);}
-  function setHidden(v){hiddenInLocker=Boolean(v);controls.setHidden(hiddenInLocker);}
+  function setHidden(v){controls.setHidden(Boolean(v));}
   function getSpawnAssignments(ids,creature){return world.getSpawnAssignments(ids,creature);}
-  function applyWorldState(states){world.applyInteractablesState(states);}
   function setCreatureMode(enabled){
     creatureMode=Boolean(enabled);
     controls.setCreatureMode(creatureMode);
@@ -168,9 +157,6 @@ export function createLabyrinthGame3D(container) {
     controls,
     getPlayerState,
     updateRemotePlayers,
-    interact,
-    getWorldState,
-    applyWorldState,
     setPlayerSpawn,
     setHidden,
     getSpawnAssignments,
