@@ -492,6 +492,7 @@ document.addEventListener("fullscreenchange",updateFullscreenButton);
 document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
 
 function makeGameCode(lobby){
+ if(typeof lobby.gameCode==="string"&&/^\d{4}$/.test(lobby.gameCode))return lobby.gameCode;
  const startedAt=lobby.startedAt?.toMillis?.()??lobby.updatedAt?.toMillis?.()??(Number(lobby.updatedAt?.seconds)||0)*1000;
  let h=2166136261;for(const ch of String(lobby.id||"partie")+":"+String(startedAt||"debut")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
  return String((h>>>0)%10000).padStart(4,"0");
@@ -524,6 +525,13 @@ codeInput?.addEventListener("input",()=>{codeInput.value=String(codeInput.value|
 codeInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();codeSubmit?.click();}});
 codeClose?.addEventListener("click",closeExitCodePanel);
 keypadInteractButton?.addEventListener("click",openExitCodePanel);
+window.addEventListener("keydown",event=>{
+ if(event.code==="KeyE"&&!event.repeat&&!gameScreen.hidden&&!event.target?.matches?.("input,textarea,select")){
+  event.preventDefault();
+  if(codePanelOpen)closeExitCodePanel();else openExitCodePanel();
+ }
+ if(event.code==="Escape"&&codePanelOpen){event.preventDefault();closeExitCodePanel();}
+});
 creatureEchoButton?.addEventListener("click",()=>{
  if(!game3d||realtimeUid!==creatureUid||!game3d.emitEcho())return;
  playAcousticTone(0,0,"echo");
