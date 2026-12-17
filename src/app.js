@@ -1,3 +1,20 @@
+
+// Séquence d'ouverture Rijoul Production (affichée à chaque chargement).
+(() => {
+  const intro = document.querySelector("#production-intro");
+  const skip = document.querySelector("#production-skip");
+  if (!intro) return;
+  let closed = false;
+  const closeIntro = () => {
+    if (closed) return;
+    closed = true;
+    intro.classList.add("is-leaving");
+    window.setTimeout(() => { intro.hidden = true; intro.remove(); }, 1050);
+  };
+  skip?.addEventListener("click", closeIntro);
+  window.setTimeout(closeIntro, 5600);
+})();
+
 import {
   createLobby, joinLobby, subscribeToPublicLobbies,
   subscribeToLobby, leaveLobby, deleteHostedLobby,
