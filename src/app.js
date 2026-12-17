@@ -99,14 +99,19 @@ function playAcousticTone(distance=0,relative=0,kind="echo",occlusion=1){
  const attenuation=Math.max(0,1-distance/(kind==="echo"?42:24));
  const gain=audioContext.createGain(),osc=audioContext.createOscillator();
  const panner=audioContext.createStereoPanner?audioContext.createStereoPanner():null;
- const volume=(kind==="echo" ? .24 : .15)*attenuation*attenuation*Math.max(.08,occlusion);
+ const muffler=audioContext.createBiquadFilter();
+ const wallFactor=Math.max(.08,Math.min(1,occlusion));
+ const volume=(kind==="echo"?.24:.15)*attenuation*attenuation*wallFactor;
  osc.type=kind==="echo"?"sine":"triangle";
  osc.frequency.setValueAtTime(kind==="echo"?180:72,t);
  osc.frequency.exponentialRampToValueAtTime(kind==="echo"?680:48,t+(kind==="echo"?.48:.12));
- gain.gain.setValueAtTime(Math.max(.001,volume),t);\n  if(occlusion<.99){const muffler=audioContext.createBiquadFilter();muffler.type="lowpass";muffler.frequency.value=900+occlusion*2600;osc.connect(muffler);muffler.connect(gain);} 
+ muffler.type="lowpass";
+ muffler.frequency.setTargetAtTime(650+wallFactor*3200,t,.035);
+ gain.gain.setValueAtTime(Math.max(.001,volume),t);
  gain.gain.exponentialRampToValueAtTime(.001,t+(kind==="echo"?.62:.16));
- if(panner){panner.pan.value=Math.max(-1,Math.min(1,Math.sin(relative)));osc.connect(gain);gain.connect(panner);panner.connect(audioContext.destination);}
- else{osc.connect(gain);gain.connect(audioContext.destination);}
+ osc.connect(muffler);muffler.connect(gain);
+ if(panner){panner.pan.value=Math.max(-1,Math.min(1,Math.sin(relative)));gain.connect(panner);panner.connect(audioContext.destination);}
+ else{gain.connect(audioContext.destination);}
  osc.start(t);osc.stop(t+(kind==="echo"?.64:.18));
 }
 function playRemoteAcoustic(uid,state){
@@ -116,7 +121,7 @@ function playRemoteAcoustic(uid,state){
  const dx=state.x-local.x,dz=state.z-local.z,distance=Math.hypot(dx,dz);
  const forwardX=-Math.sin(local.yaw),forwardZ=-Math.cos(local.yaw);
  const right=forwardX*dz-forwardZ*dx,dot=forwardX*dx+forwardZ*dz;
- playAcousticTone(distance,Math.atan2(right,dot),"step");
+ playAcousticTone(distance,Math.atan2(right,dot),"step",game3d?.getSoundOcclusion?.(local,state)??1);
  remoteSoundTimes.set(uid,now);
 }
 function playRemoteEcho(uid,state){
