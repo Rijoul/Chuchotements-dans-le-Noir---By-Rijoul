@@ -521,7 +521,8 @@ async function showGameScreen(lobby){
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
   gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();hideGameEndAnimation();
-  game3d=createLabyrinthGame3D(game3dContainer,{code:gameCode});
+  const matchSeed=lobby.updatedAt?.toMillis?.()??lobby.updatedAt?.seconds??lobby.gameCode??gameCode;
+  game3d=createLabyrinthGame3D(game3dContainer,{code:gameCode,seed:matchSeed});
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
   game3d.setExitUnlocked(false);
