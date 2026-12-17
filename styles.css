@@ -1594,3 +1594,156 @@ body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allow
 .game-end-home-button:disabled{opacity:.55;cursor:wait;transform:none}
 .game-end-content{pointer-events:none}
 .game-end-content .game-end-home-button{pointer-events:auto}
+
+
+/* Refonte des commandes tactiles mobiles : déplacement vertical uniquement. */
+@media (hover:none) and (pointer:coarse){
+  .touch-controls{
+    position:absolute!important;
+    z-index:40!important;
+    left:max(18px,env(safe-area-inset-left))!important;
+    bottom:max(22px,env(safe-area-inset-bottom))!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:12px!important;
+    width:auto!important;
+    padding:12px!important;
+    border:1px solid rgba(220,232,220,.24)!important;
+    border-radius:24px!important;
+    background:linear-gradient(145deg,rgba(13,20,15,.72),rgba(4,8,6,.48))!important;
+    box-shadow:0 12px 35px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.08)!important;
+    backdrop-filter:blur(14px)!important;
+    -webkit-backdrop-filter:blur(14px)!important;
+  }
+  .touch-controls>div{display:contents!important}
+  .touch-controls button{
+    display:grid!important;
+    place-items:center!important;
+    width:clamp(58px,15vw,72px)!important;
+    height:clamp(58px,15vw,72px)!important;
+    border:1px solid rgba(225,237,226,.42)!important;
+    border-radius:19px!important;
+    background:linear-gradient(160deg,rgba(72,91,75,.9),rgba(27,39,30,.94))!important;
+    color:#f3f8f2!important;
+    font-size:25px!important;
+    font-weight:800!important;
+    line-height:1!important;
+    box-shadow:0 5px 16px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.14)!important;
+    touch-action:none!important;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .touch-controls button:active{
+    transform:scale(.94)!important;
+    background:linear-gradient(160deg,#829783,#465b49)!important;
+    border-color:rgba(235,247,235,.8)!important;
+  }
+  .touch-look-area{
+    z-index:4!important;
+    left:42%!important;
+    right:0!important;
+    width:auto!important;
+    height:100%!important;
+  }
+  .game-objective-hud{
+    top:max(58px,calc(env(safe-area-inset-top) + 48px))!important;
+    left:50%!important;
+    width:min(430px,calc(100vw - 24px))!important;
+    max-height:30vh!important;
+    overflow-y:auto!important;
+    padding:9px 11px!important;
+    border-radius:16px!important;
+    gap:8px!important;
+    font-size:10px!important;
+  }
+  .game-objective-hud #game-objective-status{flex:1 1 100%;text-align:center}
+  .game-action-control{
+    min-height:44px!important;
+    padding:10px 14px!important;
+    border-radius:999px!important;
+    font-size:10px!important;
+  }
+  .exit-code-entry{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:8px!important;
+    padding:10px!important;
+    border-radius:14px!important;
+  }
+  .exit-code-entry input{min-height:44px!important;border-radius:10px!important}
+  .game-footer{
+    left:auto!important;
+    right:max(14px,env(safe-area-inset-right))!important;
+    bottom:max(18px,env(safe-area-inset-bottom))!important;
+    width:auto!important;
+    max-width:min(48vw,260px)!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-end!important;
+    justify-content:flex-end!important;
+    gap:9px!important;
+  }
+  .game-audio-controls{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    justify-content:flex-end!important;
+    align-items:center!important;
+    gap:7px!important;
+    max-width:100%!important;
+    padding:8px!important;
+    border:1px solid rgba(220,232,220,.2)!important;
+    border-radius:16px!important;
+    background:rgba(5,10,7,.68)!important;
+    backdrop-filter:blur(12px)!important;
+  }
+  .game-audio-controls .button{
+    min-height:42px!important;
+    padding:0 12px!important;
+    border-radius:999px!important;
+    font-size:9px!important;
+  }
+  .game-audio-controls kbd{display:none!important}
+  .game-audio-controls label,#footstep-volume{display:none!important}
+  .game-footer>#exit-game{
+    min-height:40px!important;
+    width:auto!important;
+    margin:0!important;
+    padding:0 15px!important;
+    border-radius:999px!important;
+    font-size:9px!important;
+    background:rgba(70,24,22,.88)!important;
+    backdrop-filter:blur(10px)!important;
+  }
+  .prototype-note{
+    left:50%!important;
+    bottom:max(18px,env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;
+    max-width:36vw!important;
+    text-align:center!important;
+    font-size:8px!important;
+  }
+  .game-heading{padding:max(10px,env(safe-area-inset-top)) 12px 8px!important}
+  .fullscreen-toggle{min-height:36px!important;border-radius:999px!important}
+}
+@media (orientation:landscape) and (hover:none) and (pointer:coarse){
+  .touch-controls{
+    left:max(18px,env(safe-area-inset-left))!important;
+    bottom:max(18px,env(safe-area-inset-bottom))!important;
+    flex-direction:row!important;
+    gap:10px!important;
+    padding:9px!important;
+  }
+  .touch-controls button{width:58px!important;height:58px!important}
+  .game-footer{
+    right:max(16px,env(safe-area-inset-right))!important;
+    bottom:max(16px,env(safe-area-inset-bottom))!important;
+    max-width:44vw!important;
+  }
+  .game-objective-hud{
+    top:max(54px,calc(env(safe-area-inset-top) + 42px))!important;
+    width:min(520px,calc(100vw - 190px))!important;
+  }
+  .prototype-note{display:none!important}
+}
