@@ -28,6 +28,9 @@ const gameScreen = document.querySelector("#game-screen");
 const gameCanvas = document.querySelector("#game-canvas");
 const game3dContainer = document.querySelector("#game3d-container");
 const flashlightToggle = document.querySelector("#flashlight-toggle");
+const fullscreenToggle = document.querySelector("#fullscreen-toggle");
+const flashlightKeyHint = document.querySelector("#key-hint-flashlight");
+const echoKeyHint = document.querySelector("#key-hint-echo");
 let game3d = null;
 let flashlightEnabled = true;
 const gamePlayerCount = document.querySelector("#game-player-count");
@@ -131,7 +134,13 @@ function playRemoteEcho(uid,state){
  if(local){const dx=state.x-local.x,dz=state.z-local.z,dist=Math.hypot(dx,dz),fx=-Math.sin(local.yaw),fz=-Math.cos(local.yaw);playAcousticTone(dist,Math.atan2(fx*dz-fz*dx,fx*dx+fz*dz),"echo",game3d?.getSoundOcclusion?.(local,state)??1);}
  remoteSoundTimes.set(key,at);
 }
-function updateCreatureControls(){if(creatureEchoButton)creatureEchoButton.hidden=!game3d||realtimeUid!==creatureUid;}
+function updateCreatureControls(){
+ const isCreature=Boolean(game3d&&realtimeUid===creatureUid);
+ if(creatureEchoButton)creatureEchoButton.hidden=!isCreature;
+ if(flashlightToggle)flashlightToggle.hidden=isCreature;
+ if(flashlightKeyHint)flashlightKeyHint.hidden=isCreature;
+ if(echoKeyHint)echoKeyHint.hidden=!isCreature;
+}
 function unlockAudioFromGesture(){
  const AudioCtor=window.AudioContext||window.webkitAudioContext;
  if(!AudioCtor)return;
@@ -190,18 +199,7 @@ function attachRtcData(peerUid,channel,hostSide){
     remotePlayers.set(peerUid,{x,y,angle,lastSeen:Date.now()});
    }
    sendSnapshot();
-  }else if(hostSide&&packet.type==="world-interaction"){
-   const s=packet.state||{};
-   if(typeof s.id==="string" && ["door","switch"].includes(s.type) && game3d){
-    const states=game3d.getWorldState();
-    const item=states.find(x=>x.id===s.id);
-    if(item && s.type==="door" && typeof s.opened==="boolean") item.opened=s.opened;
-    if(item && s.type==="switch" && typeof s.on==="boolean") item.on=s.on;
-    game3d.applyWorldState(states);
-    sendSnapshot();
-   }
   }else if(!hostSide&&packet.type==="player-snapshot"){
-   game3d?.applyWorldState?.(packet.worldState);
    if(typeof packet.creatureUid==="string"){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
@@ -243,7 +241,7 @@ function sendSnapshot(){
  for(const [uid,p] of remotePlayers){if(now-p.lastSeen>6000){remotePlayers.delete(uid);peerConnections.get(uid)?.close();peerConnections.delete(uid);dataChannels.delete(uid);}}
  const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle};
  const players=[{uid:realtimeUid,...local,role:realtimeUid===creatureUid?"creature":"human"},...[...remotePlayers].map(([uid,p])=>({uid,...p,role:uid===creatureUid?"creature":"human"}))];
- const packet=JSON.stringify({type:"player-snapshot",creatureUid,players,worldState:game3d?.getWorldState?.()||[]});
+ const packet=JSON.stringify({type:"player-snapshot",creatureUid,players});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
 async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
@@ -369,6 +367,7 @@ function gameLoop(timestamp){
 }
 async function showGameScreen(lobby){
  document.body.classList.add("is-playing");
+ requestGameFullscreen().catch(()=>{});
  if(activeGameLobbyId===lobby.id && game3d)return;
  activeGameLobbyId=lobby.id;heroSection.hidden=true;activeRoom.hidden=true;publicPanel.hidden=true;gameScreen.hidden=false;
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
@@ -394,6 +393,8 @@ async function showGameScreen(lobby){
 }
 function stopGameScreen(){
  document.body.classList.remove("is-playing");
+ const exitFullscreen=document.exitFullscreen||document.webkitExitFullscreen;
+ if((document.fullscreenElement||document.webkitFullscreenElement)&&exitFullscreen)Promise.resolve(exitFullscreen.call(document)).catch(()=>{});
  stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
  if(echoCooldownTimer!==null){clearTimeout(echoCooldownTimer);echoCooldownTimer=null;}
  if(creatureEchoButton){creatureEchoButton.hidden=true;creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}
@@ -404,6 +405,27 @@ function stopGameScreen(){
  gameScreen.hidden=true;if(gameFrame!==null)window.cancelAnimationFrame(gameFrame);gameFrame=null;gameLastFrame=0;activeGameLobbyId=null;gameEscaped=false;
  for(const key of Object.keys(movementKeys))movementKeys[key]=false;lastStepTime=0;heroSection.hidden=false;document.exitPointerLock?.();
 }
+
+async function requestGameFullscreen(){
+ if(document.fullscreenElement||document.webkitFullscreenElement)return true;
+ const request=gameScreen.requestFullscreen||gameScreen.webkitRequestFullscreen;
+ if(!request)return false;
+ await request.call(gameScreen);return true;
+}
+function updateFullscreenButton(){
+ const active=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+ if(!fullscreenToggle)return;
+ fullscreenToggle.innerHTML=active?"⛶ QUITTER PLEIN ÉCRAN":"⛶ PLEIN ÉCRAN";
+ fullscreenToggle.setAttribute("aria-label",active?"Quitter le plein écran":"Activer le plein écran");
+ fullscreenToggle.title=active?"Quitter le plein écran":"Activer le plein écran";
+}
+fullscreenToggle?.addEventListener("click",async()=>{
+ try{if(document.fullscreenElement||document.webkitFullscreenElement){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)await exit.call(document);}else await requestGameFullscreen();}
+ catch(error){console.warn("Plein écran non disponible :",error);}
+ updateFullscreenButton();
+});
+document.addEventListener("fullscreenchange",updateFullscreenButton);
+document.addEventListener("webkitfullscreenchange",updateFullscreenButton);
 
 creatureEchoButton?.addEventListener("click",()=>{
  if(!game3d||realtimeUid!==creatureUid||!game3d.emitEcho())return;
