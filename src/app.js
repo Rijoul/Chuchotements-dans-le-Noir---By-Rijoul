@@ -226,8 +226,8 @@ function refreshGameHud(){
  const canWake=Boolean(!isCreature&&!local?.sleeping&&!local?.eliminated&&nearSleeping&&!gameWinner);
  nearbySleepTargetUid=canSleep?target.uid:null;
  nearbyWakeTargetUid=canWake?sleeping.uid:null;
- if(sleepButton){sleepButton.hidden=!canSleep;sleepButton.innerHTML='ENDORMIR <kbd>E</kbd>';sleepButton.onclick=()=>{if(target)sendGameAction("sleep",target.uid);};}
- if(wakeButton){wakeButton.hidden=!canWake;wakeButton.innerHTML='RÉVEILLER <kbd>E</kbd>';wakeButton.onclick=()=>{if(sleeping)sendGameAction("wake",sleeping.uid);};}
+ if(sleepButton){sleepButton.hidden=!canSleep;sleepButton.innerHTML='ENDORMIR <kbd>E</kbd>';sleepButton.onclick=()=>{if(nearbySleepTargetUid)sendGameAction("sleep",nearbySleepTargetUid);};}
+ if(wakeButton){wakeButton.hidden=!canWake;wakeButton.innerHTML='RÉVEILLER <kbd>E</kbd>';wakeButton.onclick=()=>{if(nearbyWakeTargetUid)sendGameAction("wake",nearbyWakeTargetUid);};}
  const keypad=game3d.getKeypadPosition();
  const nearKeypad=gameDistance(local,keypad)<=2.8;
  const canUseKeypad=Boolean(nearKeypad&&!exitUnlocked&&!isCreature&&!local?.eliminated&&!gameWinner);
@@ -611,7 +611,7 @@ codeInput?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.prev
 codeClose?.addEventListener("click",closeExitCodePanel);
 keypadInteractButton?.addEventListener("click",openExitCodePanel);
 window.addEventListener("keydown",event=>{
- if(event.code==="KeyE"&&!event.repeat&&!gameScreen.hidden&&!event.target?.matches?.("input,textarea,select,button")){
+ if(event.code==="KeyE"&&!event.repeat&&!gameScreen.hidden&&!event.target?.matches?.("input,textarea,select,[contenteditable='true']")){
   event.preventDefault();
   if(codePanelOpen){closeExitCodePanel();return;}
   if(nearbySleepTargetUid){sendGameAction("sleep",nearbySleepTargetUid);return;}
@@ -663,19 +663,21 @@ document.addEventListener("mousemove",event=>{if(document.pointerLockElement===g
 
 const blockedPseudoTerms = [
  "merde","putain","put1","pute","connard","connasse","encule","enculer","enculee",
- "salope","salaud","fdp","ntm","nique","niquer","batard","bordel","conasse",
+ "salope","salaud","fdp","ntm","niquer","batard","bordel","conasse",
  "fuck","fucker","fucking","shit","bitch","asshole","bastard","motherfucker",
- "cunt","dickhead","whore","slut","nigger","faggot"
+ "cunt","dickhead","whore","slut","nigger","faggot","dumbass","piss"
 ];
 function normalizePseudoForModeration(value){
- return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()
-  .replace(/0/g,"o").replace(/[1!|]/g,"i").replace(/3/g,"e").replace(/4|@/g,"a").replace(/5|\\$/g,"s").replace(/7/g,"t").replace(/[^a-z]/g,"");
+ return String(value||"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase()
+  .replace(/0/g,"o").replace(/[1!|]/g,"i").replace(/3/g,"e")
+  .replace(/4|@/g,"a").replace(/5|\$/g,"s").replace(/7/g,"t").replace(/8/g,"b")
+  .replace(/[^a-z]/g,"");
 }
 function validatePlayerPseudo(value){
- const pseudo=String(value||"").trim().replace(/\\s+/g," ");
+ const pseudo=String(value||"").trim().replace(/\s+/g," ");
  if(!pseudo)return "Veuillez saisir un pseudo.";
  if(pseudo.length<2||pseudo.length>20)return "Le pseudo doit contenir entre 2 et 20 caractères.";
- if(!/^[\\p{L}\\p{N} _.-]+$/u.test(pseudo))return "Caractères non autorisés dans le pseudo.";
+ if(!/^[\p{L}\p{N} _.-]+$/u.test(pseudo))return "Caractères non autorisés dans le pseudo.";
  const normalized=normalizePseudoForModeration(pseudo);
  if(blockedPseudoTerms.some(term=>normalized.includes(normalizePseudoForModeration(term))))return "Ce pseudo contient un terme interdit. Choisissez un autre pseudo.";
  return null;
@@ -942,7 +944,7 @@ async function startLobbyListener() {
 document.querySelector("#join-name-form")?.addEventListener("submit",event=>{
  event.preventDefault();
  const input=document.querySelector("#join-player-name"),error=document.querySelector("#join-name-error");
- const pseudo=String(input?.value||"").trim().replace(/\\s+/g," ");
+ const pseudo=String(input?.value||"").trim().replace(/\s+/g," ");
  const message=validatePlayerPseudo(pseudo);
  if(message){if(error)error.textContent=message;input?.focus();return;}
  finishJoinName(pseudo);
@@ -1031,7 +1033,7 @@ form.addEventListener("submit", async (event) => {
   if (event.submitter?.value !== "create") return;
   event.preventDefault();
 
-  const playerName=playerNameInput.value.trim().replace(/\\s+/g," ");
+  const playerName=playerNameInput.value.trim().replace(/\s+/g," ");
   const pseudoError=validatePlayerPseudo(playerName);
   if(pseudoError){showMessage(pseudoError,true);playerNameInput.focus();return;}
 
