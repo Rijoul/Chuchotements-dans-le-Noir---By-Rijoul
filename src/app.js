@@ -655,9 +655,9 @@ window.addEventListener("keyup",event=>{if(typeof event.key==="string")setMoveme
 window.addEventListener("blur",()=>{for(const key of Object.keys(movementKeys))movementKeys[key]=false;});
 document.querySelectorAll(".touch-controls [data-dir]").forEach(button=>{
  const dir=button.dataset.dir;
- const press=event=>{event.preventDefault();if(dir==="up")movementKeys.forward=true;if(dir==="down")movementKeys.backward=true;if(dir==="left")movementKeys.turnLeft=true;if(dir==="right")movementKeys.turnRight=true;};
- const release=()=>{if(dir==="up")movementKeys.forward=false;if(dir==="down")movementKeys.backward=false;if(dir==="left")movementKeys.turnLeft=false;if(dir==="right")movementKeys.turnRight=false;};
- button.addEventListener("pointerdown",press);button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("pointerleave",release);
+ const press=event=>{event.preventDefault();if(dir==="up")movementKeys.forward=true;if(dir==="down")movementKeys.backward=true;};
+ const release=()=>{if(dir==="up")movementKeys.forward=false;if(dir==="down")movementKeys.backward=false;};
+ button.addEventListener("pointerdown",press);button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("lostpointercapture",release);button.addEventListener("pointerleave",release);
 });
 gameCanvas.addEventListener("click",()=>gameCanvas.requestPointerLock?.());
 document.addEventListener("mousemove",event=>{if(document.pointerLockElement===gameCanvas&&!gameScreen.hidden)gamePlayer.angle+=event.movementX*.0025;});
