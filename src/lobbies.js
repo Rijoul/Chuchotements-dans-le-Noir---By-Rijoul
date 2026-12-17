@@ -73,7 +73,7 @@ export function subscribeToPublicLobbies(onChange, onError) {
 
 export async function joinLobby(lobbyId, playerName) {
   const user = await playerReady;
-  const cleanName=String(playerName||"").trim().replace(/\\s+/g," ").slice(0,20);
+  const cleanName=String(playerName||"").trim().replace(/\s+/g," ").slice(0,20);
   if(cleanName.length<2)throw new Error("Veuillez saisir un pseudo valide.");
   const lobbyRef = doc(db, "lobbies", lobbyId);
   const lockRef = doc(db, "playerRooms", user.uid);
@@ -179,8 +179,11 @@ export async function leaveLobby(lobbyId) {
       });
     } else {
       const remaining = (lobby.playerUids || []).filter((uid) => uid !== user.uid);
+      const remainingNames = { ...(lobby.playerNames || {}) };
+      delete remainingNames[user.uid];
       const changes = {
         playerUids: remaining,
+        playerNames: remainingNames,
         playerCount: remaining.length,
         updatedAt: serverTimestamp()
       };
