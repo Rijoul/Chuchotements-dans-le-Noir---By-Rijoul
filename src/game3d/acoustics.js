@@ -14,8 +14,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   // Les points épousent ainsi les murs, le sol, le plafond et les objets au lieu
   // d'afficher des icônes flottantes à la position des joueurs.
   const mobile = window.matchMedia("(pointer: coarse)").matches;
-  const columns = mobile ? 22 : 34;
-  const rows = mobile ? 14 : 21;
+  const columns = mobile ? 34 : 52;
+  const rows = mobile ? 22 : 34;
   const count = columns * rows;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -24,13 +24,13 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setDrawRange(0, 0);
   const material = new THREE.PointsMaterial({
-    size: mobile ? 0.105 : 0.085,
+    size: mobile ? 0.19 : 0.155,
     vertexColors: true,
     transparent: true,
-    opacity: 0.96,
+    opacity: 1,
     depthWrite: false,
     sizeAttenuation: true,
-    blending: THREE.AdditiveBlending
+    blending: THREE.AdditiveBlending,\n    depthTest: true
   });
   const surfaceReveal = new THREE.Points(geometry, material);
   surfaceReveal.frustumCulled = false;
@@ -49,7 +49,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   let enabled = false;
   let echoAt = -Infinity;
   let localStepAt = -Infinity;
-  let lastHudAt = 0;
+  let lastHudAt = 0;\n  let lastSurfaceUpdate = 0;\n  let cachedMeshes = [];
 
   function updateSources(players) {
     if (!Array.isArray(players)) return;
@@ -81,7 +81,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     container.classList.toggle("creature-vision-active", enabled);
     hud.hidden = !enabled;
     surfaceReveal.visible = enabled;
-    if (!enabled) geometry.setDrawRange(0, 0);
+    if (!enabled) { geometry.setDrawRange(0, 0); cachedMeshes = []; }
   }
 
   function emitFootstep() {
@@ -122,7 +122,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     const localStepActive = stepAge >= 0 && stepAge < 760;
     const stepRadius = stepAge * 0.021;
 
-    const meshes = getSurfaceMeshes();
+    if (!cachedMeshes.length || Math.floor(now / 1500) !== Math.floor((now - 70) / 1500)) cachedMeshes = getSurfaceMeshes();\n    const meshes = cachedMeshes;
     let used = 0;
     let best = null;
     let bestStrength = 0;
@@ -144,7 +144,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
         const surfaceDistance = cameraOrigin.distanceTo(point);
         // Visibilité de secours : même sans impulsion, la créature distingue
         // faiblement les reliefs proches au lieu d'avoir un écran noir.
-        let strength = Math.max(0, 0.20 * (1 - surfaceDistance / 52));
+        let strength = Math.max(0, 0.34 * (1 - surfaceDistance / 52));
         let revealColor = colorBlue;
         let sourceForPoint = null;
 
@@ -159,7 +159,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
         // La couronne se propage sur les reliefs réellement intersectés par les rayons.
         if (echoActive) {
           const waveGap = Math.abs(surfaceDistance - echoRadius);
-          const echoStrength = Math.max(0, 1 - waveGap / 3.2) * (1 - echoProgress * 0.62);
+          const echoStrength = Math.max(0, 1 - waveGap / 5.8) * (1 - echoProgress * 0.62);
           if (echoStrength > strength) { strength = echoStrength; revealColor = colorBlue; }
         }
 
@@ -194,7 +194,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
         positions[p + 1] = point.y;
         positions[p + 2] = point.z;
         const glow = revealColor === colorRed ? revealColor : colorBlue;
-        const finalColor = glow.clone().lerp(colorDark, 1 - Math.min(1, strength));
+        const finalColor = glow.clone().lerp(colorDark, 1 - Math.min(1, strength * 1.35));
         colors[p] = finalColor.r;
         colors[p + 1] = finalColor.g;
         colors[p + 2] = finalColor.b;
