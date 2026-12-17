@@ -14,8 +14,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   // Les points épousent ainsi les murs, le sol, le plafond et les objets au lieu
   // d'afficher des icônes flottantes à la position des joueurs.
   const mobile = window.matchMedia("(pointer: coarse)").matches;
-  const columns = mobile ? 34 : 52;
-  const rows = mobile ? 22 : 34;
+  const columns = mobile ? 48 : 76;
+  const rows = mobile ? 32 : 48;
   const count = columns * rows;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -24,7 +24,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.setDrawRange(0, 0);
   const material = new THREE.PointsMaterial({
-    size: mobile ? 0.19 : 0.155,
+    size: mobile ? 0.13 : 0.105,
     vertexColors: true,
     transparent: true,
     opacity: 1,
