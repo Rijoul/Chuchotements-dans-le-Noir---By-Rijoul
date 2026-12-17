@@ -41,7 +41,17 @@ export function createLabyrinthGame3D(container) {
   scene.add(flashlight.ambient);
   scene.add(camera);
   const controls = createFirstPersonControls(camera, renderer.domElement, world);
-  const acousticVision = createAcousticVision(scene, camera, renderer, container, world);\n  const soundRaycaster = new THREE.Raycaster();\n  const soundDirection = new THREE.Vector3();\n  function getSoundOcclusion(from, to) {\n    soundDirection.set(to.x-from.x, (to.y??1.5)-(from.y??1.5), to.z-from.z);\n    const distance=soundDirection.length(); if(distance<0.01)return 1;\n    soundDirection.normalize(); soundRaycaster.set(new THREE.Vector3(from.x,from.y??1.5,from.z),soundDirection); soundRaycaster.far=distance;\n    const blockers=[]; scene.traverse(o=>{if(o.isMesh && !o.userData.acousticEffect && ![...remoteCharacters.values()].some(c=>c.group===o || c.group?.getObjectById(o.id))) blockers.push(o);});\n    const hits=soundRaycaster.intersectObjects(blockers,false);\n    return hits.length ? Math.pow(0.48,Math.min(3,hits.length)) : 1;\n  }
+  const acousticVision = createAcousticVision(scene, camera, renderer, container, world);
+  const soundRaycaster = new THREE.Raycaster();
+  const soundDirection = new THREE.Vector3();
+  function getSoundOcclusion(from, to) {
+    soundDirection.set(to.x-from.x, (to.y??1.5)-(from.y??1.5), to.z-from.z);
+    const distance=soundDirection.length(); if(distance<0.01)return 1;
+    soundDirection.normalize(); soundRaycaster.set(new THREE.Vector3(from.x,from.y??1.5,from.z),soundDirection); soundRaycaster.far=distance;
+    const blockers=[]; scene.traverse(o=>{if(o.isMesh && !o.userData.acousticEffect && ![...remoteCharacters.values()].some(c=>c.group===o || c.group?.getObjectById(o.id))) blockers.push(o);});
+    const hits=soundRaycaster.intersectObjects(blockers,false);
+    return hits.length ? Math.pow(0.48,Math.min(3,hits.length)) : 1;
+  }
 
   const remoteCharacters = new Map();
   function updateRemotePlayers(players) {
