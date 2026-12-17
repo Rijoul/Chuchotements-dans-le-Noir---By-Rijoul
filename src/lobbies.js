@@ -32,6 +32,7 @@ export async function createLobby({ playerName, isPrivate }) {
   const lobby = {
     hostUid: user.uid,
     hostName: playerName.trim().slice(0, 20),
+    playerNames: { [user.uid]: playerName.trim().slice(0,20) },
     visibility: isPrivate ? "private" : "public",
     status: "waiting",
     playerCount: 1,
@@ -70,8 +71,10 @@ export function subscribeToPublicLobbies(onChange, onError) {
   }, onError);
 }
 
-export async function joinLobby(lobbyId) {
+export async function joinLobby(lobbyId, playerName) {
   const user = await playerReady;
+  const cleanName=String(playerName||"").trim().replace(/\\s+/g," ").slice(0,20);
+  if(cleanName.length<2)throw new Error("Veuillez saisir un pseudo valide.");
   const lobbyRef = doc(db, "lobbies", lobbyId);
   const lockRef = doc(db, "playerRooms", user.uid);
 
@@ -98,6 +101,7 @@ export async function joinLobby(lobbyId) {
     const nextPlayers = [...playerUids, user.uid];
     transaction.update(lobbyRef, {
       playerUids: nextPlayers,
+      playerNames: { ...(lobby.playerNames||{}), [user.uid]: cleanName },
       playerCount: nextPlayers.length,
       expiresAt: deleteField(),
       updatedAt: serverTimestamp()
