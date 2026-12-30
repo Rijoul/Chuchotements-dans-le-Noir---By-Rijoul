@@ -1962,3 +1962,45 @@ body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allow
   #active-room .lobby-player-name{font-size:8px}
   #active-room .lobby-avatar{transform:scale(.78);transform-origin:bottom}
 }
+
+
+/* Boutons de fin : rejouer dans un salon privé ou retourner à l'accueil. */
+.game-end-actions{
+  pointer-events:auto;
+  position:relative;
+  z-index:5;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:11px;
+  width:min(440px,86vw);
+  margin:28px auto 0;
+}
+.game-end-actions .game-end-home-button,
+.game-end-actions .game-end-replay-button{
+  width:100%;
+  min-height:50px;
+  margin:0;
+}
+.game-end-replay-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:13px 22px;
+  border:1px solid rgba(203,169,121,.68);
+  border-radius:999px;
+  background:linear-gradient(135deg,rgba(117,83,48,.9),rgba(53,42,29,.94));
+  color:#f6e8d5;
+  box-shadow:0 10px 32px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.1);
+  cursor:pointer;
+  font:700 10px "DM Mono",monospace;
+  letter-spacing:.1em;
+  transition:transform .2s ease,filter .2s ease,border-color .2s ease;
+}
+.game-end-replay-button:hover{transform:translateY(-2px);filter:brightness(1.16);border-color:#e0bf91}
+.game-end-replay-button:disabled{opacity:.55;cursor:wait;transform:none}
+.game-end-actions .game-end-home-button{margin-top:0}
+@media(max-width:600px){
+  .game-end-actions{width:min(360px,88vw);gap:9px;margin-top:22px}
+  .game-end-actions .game-end-home-button,.game-end-actions .game-end-replay-button{min-height:46px;padding:12px 14px;font-size:9px}
+}
