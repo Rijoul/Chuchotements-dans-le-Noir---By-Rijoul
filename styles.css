@@ -2004,3 +2004,12 @@ body:not(.is-playing) #public-lobbies-panel .lobby-card.is-full{cursor:not-allow
   .game-end-actions{width:min(360px,88vw);gap:9px;margin-top:22px}
   .game-end-actions .game-end-home-button,.game-end-actions .game-end-replay-button{min-height:46px;padding:12px 14px;font-size:9px}
 }
+
+
+/* Identité visuelle : logo officiel du jeu */
+.brand{gap:13px}
+.brand-mark{display:inline-flex;width:43px;height:43px;flex:0 0 43px;overflow:hidden;border-radius:12px;background:#050607;border:1px solid rgba(255,255,255,.13);box-shadow:0 4px 18px #0009}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+.production-emblem{width:clamp(112px,18vw,164px);height:clamp(112px,18vw,164px);margin:0 auto 22px;overflow:hidden;border-radius:28%;border:1px solid rgba(255,255,255,.22);box-shadow:0 12px 55px rgba(0,0,0,.7),0 0 35px rgba(135,18,22,.16);background:#050607}
+.production-emblem img{display:block;width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.brand-mark{width:38px;height:38px;flex-basis:38px}.brand{gap:9px}}
