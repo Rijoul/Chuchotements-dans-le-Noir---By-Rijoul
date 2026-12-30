@@ -2338,3 +2338,89 @@ body{
 @media(max-width:600px){
  .production-emblem{width:clamp(116px,32vw,156px)!important;height:clamp(116px,32vw,156px)!important}
 }
+
+
+/* FINITION GLOBALE : suppression des derniers tons beige/marron */
+:root{
+ --bg:#050505!important;
+ --panel:#0a0a0b!important;
+ --line:#35131b!important;
+ --muted:#a58b90!important;
+ --white:#f4eeee!important;
+ --accent:#d51e38!important;
+ --blood:#d51e38!important;
+ color-scheme:dark;
+}
+/* Barre supérieure : éléments indépendants, sans trait qui les relie */
+.topbar{
+ border:0!important;
+ border-bottom:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+.topbar::before,.topbar::after{display:none!important}
+.topbar-actions{gap:12px!important}
+.connection-status{
+ color:#d5b9be!important;
+ background:transparent!important;
+ border:0!important;
+ box-shadow:none!important;
+}
+.settings-trigger{
+ color:#ffecef!important;
+ background:#11090b!important;
+ border:1px solid #742033!important;
+ border-radius:10px!important;
+}
+.settings-trigger:hover{background:#280b13!important;border-color:#e3263b!important;color:#fff!important}
+/* Tous les boutons, y compris les actions secondaires et les petits contrôles */
+button,.button,[role="button"],input[type="button"],input[type="submit"]{
+ accent-color:#d51e38;
+}
+.button,.button-secondary,.settings-trigger,
+.modal-card button,.lobby-card button,.room-panel button{
+ color:#f7edef!important;
+}
+.button-primary,.button-primary:focus{
+ color:#fff!important;
+ background:linear-gradient(135deg,#d51e38,#850d20)!important;
+ border-color:#e52a43!important;
+}
+.button-primary:hover{background:linear-gradient(135deg,#f02b46,#a80e26)!important;color:#fff!important}
+.button-secondary,.settings-trigger{
+ background:linear-gradient(145deg,#151012,#080708)!important;
+ border:1px solid #65202d!important;
+}
+.button-secondary:hover,.settings-trigger:hover{
+ background:#260a11!important;border-color:#e3263b!important;color:#ff5268!important;
+}
+.button-danger{
+ background:linear-gradient(145deg,#3b0b15,#160609)!important;
+ border-color:#a51b30!important;color:#ffecef!important;
+}
+button:disabled,.button:disabled{filter:none!important;opacity:.48!important}
+/* Champs, sélecteurs, cases et contrôles natifs */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,textarea{
+ color:#f7edef!important;
+ background:#080708!important;
+ border-color:#57202b!important;
+}
+input::placeholder,textarea::placeholder{color:#987d83!important}
+input:focus,select:focus,textarea:focus{border-color:#e3263b!important;outline-color:#e3263b!important}
+input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:#d51e38!important}
+/* Neutralise les anciens accents beige/marron sur les composants du menu */
+.settings-copy,.reset-warning p,.modal-card label,.room-description,
+.lobby-info,.lobby-info small,.connection-status{color:#c6aeb3!important}
+.reset-warning{background:#16080c!important;border-color:#762033!important}
+.reset-warning strong{color:#ff5268!important}
+.settings-dialog .modal-card,.modal-card{
+ background:linear-gradient(145deg,#111,#060606)!important;
+ border-color:#641b2a!important;
+}
+.settings-dialog .modal-card button{border-color:#762033!important}
+@media(max-width:600px){
+ .topbar{border:0!important}
+ .topbar-actions{gap:7px!important}
+ .connection-status{padding:0!important}
+}
