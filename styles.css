@@ -2508,3 +2508,34 @@ input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:#d51
 @media(max-width:600px){
  .roulette-wheel{background:linear-gradient(135deg,rgba(86,8,22,.78),rgba(8,5,7,.98))!important}
 }
+
+/* ACCUEIL — titre du jeu et message d'accueil en NOIR & ROUGE */
+.brand,
+.brand span:last-child{
+  color:#f1e8ea!important;
+}
+.brand-mark{
+  color:#e32643!important;
+  filter:drop-shadow(0 0 12px rgba(213,30,56,.35));
+}
+.hero h1{
+  color:#f5edef!important;
+  text-shadow:0 4px 30px #000,0 0 24px rgba(213,30,56,.12)!important;
+}
+.hero h1 em{
+  color:#e32643!important;
+  text-shadow:0 0 24px rgba(213,30,56,.3)!important;
+}
+.hero .intro{
+  color:#d5aeb6!important;
+}
+.home-footer .home-tip,
+.home-footer .home-tip b{
+  color:#e32643!important;
+}
+.home-footer .home-tip{
+  text-shadow:0 0 14px rgba(213,30,56,.18);
+}
+.home-footer .home-version{
+  color:#b98b93!important;
+}
