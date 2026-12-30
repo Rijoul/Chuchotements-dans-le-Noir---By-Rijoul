@@ -2470,3 +2470,41 @@ input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:#d51
   min-height:clamp(116px,32vw,156px)!important;
  }
 }
+
+
+/* ROULETTE DU MONSTRE — palette officielle NOIR & ROUGE */
+.creature-random-note{color:#c98f98!important}
+.creature-roulette{
+ background:radial-gradient(ellipse at 50% 45%,#26070d 0%,#100508 48%,#020202 100%)!important;
+ color:#f6edef!important;
+}
+.roulette-atmosphere{
+ background:repeating-linear-gradient(112deg,transparent 0 11%,rgba(220,25,52,.045) 12%,transparent 13% 23%)!important;
+}
+.roulette-kicker{color:#e32643!important}
+.roulette-content h2{color:#f7edef!important;text-shadow:0 5px 35px #000,0 0 22px #8f1025!important}
+.roulette-wheel{
+ border:1px solid rgba(213,30,56,.68)!important;
+ background:linear-gradient(135deg,rgba(86,8,22,.72),rgba(8,5,7,.96))!important;
+ box-shadow:0 25px 90px #000b,inset 0 1px rgba(255,255,255,.06),0 0 35px rgba(180,12,38,.14)!important;
+}
+.roulette-wheel:before,.roulette-wheel:after{
+ background:linear-gradient(90deg,transparent,#e32643bb,transparent)!important;
+}
+.roulette-player{
+ color:#fff0f2!important;
+ text-shadow:0 0 24px rgba(226,38,67,.62)!important;
+}
+.roulette-pointer{color:#f02b48!important}
+.creature-roulette p{color:#d8b8be!important}
+.creature-roulette.is-revealed .roulette-wheel{
+ border-color:#ff304e!important;
+ box-shadow:0 0 0 1px #e3264355,0 0 75px rgba(195,12,40,.35),inset 0 1px #fff2!important;
+}
+.creature-roulette.is-revealed .roulette-player{
+ color:#ff405b!important;
+ filter:drop-shadow(0 0 18px rgba(227,38,67,.8))!important;
+}
+@media(max-width:600px){
+ .roulette-wheel{background:linear-gradient(135deg,rgba(86,8,22,.78),rgba(8,5,7,.98))!important}
+}
