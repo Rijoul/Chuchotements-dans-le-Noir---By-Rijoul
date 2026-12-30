@@ -297,3 +297,81 @@ export async function prepareAccountReset() {
   // ce qui respecte les règles Firestore même si la partie a commencé.
   await leaveLobby(lobbyId);
 }
+
+
+// Crée une revanche privée liée à la partie précédente, ou rejoint celle
+// déjà créée par un autre ancien participant. Le verrou joueur est déplacé
+// dans la même transaction pour éviter les doubles appartenances.
+export async function createOrJoinReplayLobby(previousLobbyId) {
+  const user = await playerReady;
+  const previousRef = doc(db, "lobbies", previousLobbyId);
+  const lockRef = doc(db, "playerRooms", user.uid);
+
+  return await runTransaction(db, async (transaction) => {
+    const [previousSnapshot, lockSnapshot] = await Promise.all([
+      transaction.get(previousRef),
+      transaction.get(lockRef)
+    ]);
+    if (!previousSnapshot.exists()) throw new Error("La partie précédente est introuvable.");
+    const previous = previousSnapshot.data();
+    const roster = Array.isArray(previous.playerUids) ? previous.playerUids : [];
+    if (!roster.includes(user.uid)) throw new Error("Seuls les joueurs de la partie précédente peuvent créer ou rejoindre cette revanche.");
+    const playerName = String(previous.playerNames?.[user.uid] || previous.hostName || "Joueur").trim().slice(0, 20);
+    const lock = lockSnapshot.exists() ? lockSnapshot.data() : null;
+    if (lock && lock.lobbyId !== previousLobbyId && lock.lobbyId !== previous.replayLobbyId) {
+      throw new Error("Vous êtes déjà dans un autre salon. Quittez-le avant de rejouer.");
+    }
+
+    if (previous.replayLobbyId) {
+      const replayRef = doc(db, "lobbies", previous.replayLobbyId);
+      const replaySnapshot = await transaction.get(replayRef);
+      if (!replaySnapshot.exists()) throw new Error("Le salon de revanche n'existe plus. Demandez à l'hôte de relancer une revanche.");
+      const replay = replaySnapshot.data();
+      if (replay.status !== "waiting") throw new Error("La revanche a déjà commencé. Demandez à l'hôte de créer une nouvelle partie.");
+      const ids = Array.isArray(replay.playerUids) ? replay.playerUids : [];
+      if (ids.length >= 8 && !ids.includes(user.uid)) throw new Error("Le salon de revanche est complet.");
+      if (!ids.includes(user.uid)) {
+        const nextIds = [...ids, user.uid];
+        transaction.update(replayRef, {
+          playerUids: nextIds,
+          playerNames: { ...(replay.playerNames || {}), [user.uid]: playerName },
+          playerCount: nextIds.length,
+          expiresAt: deleteField(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      if (!lockSnapshot.exists()) {
+        transaction.set(lockRef, { lobbyId: replayRef.id, createdAt: serverTimestamp() });
+      } else if (lock.lobbyId !== replayRef.id) {
+        transaction.update(lockRef, { lobbyId: replayRef.id, createdAt: serverTimestamp() });
+      }
+      return { id: replayRef.id, accessCode: replayRef.id, reused: true };
+    }
+
+    const code = makePrivateCode();
+    const replayRef = doc(db, "lobbies", code);
+    const replayLobby = {
+      hostUid: user.uid,
+      hostName: playerName,
+      playerNames: { [user.uid]: playerName },
+      visibility: "private",
+      status: "waiting",
+      playerCount: 1,
+      maxPlayers: 8,
+      playerUids: [user.uid],
+      replayFrom: previousLobbyId,
+      replayRoster: roster,
+      expiresAt: soloExpiry(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    transaction.set(replayRef, replayLobby);
+    transaction.update(previousRef, { replayLobbyId: code, updatedAt: serverTimestamp() });
+    if (!lockSnapshot.exists()) {
+      transaction.set(lockRef, { lobbyId: code, createdAt: serverTimestamp() });
+    } else {
+      transaction.update(lockRef, { lobbyId: code, createdAt: serverTimestamp() });
+    }
+    return { id: code, accessCode: code, reused: false };
+  });
+}
