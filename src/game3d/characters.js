@@ -33,25 +33,37 @@ export function createRemoteHuman(scene, uid) {
   rightArm.rotation.z = 0.12;
 
   const nameCanvas = document.createElement("canvas");
-  nameCanvas.width = 256;
-  nameCanvas.height = 64;
+  nameCanvas.width = 512;
+  nameCanvas.height = 96;
   const context = nameCanvas.getContext("2d");
-  context.fillStyle = "rgba(5,8,6,0.78)";
-  context.fillRect(0, 0, 256, 64);
-  context.font = "bold 25px Arial";
-  context.textAlign = "center";
-  context.fillStyle = "#dce8dd";
-  context.fillText(String(uid).slice(0, 12), 128, 41);
   const texture = new THREE.CanvasTexture(nameCanvas);
   const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-  label.scale.set(1.35, 0.34, 1);
-  label.position.y = 1.95;
+  label.scale.set(1.8, 0.34, 1);
+  label.position.y = 1.98;
   group.add(label);
+  let displayedName = "";
+  function updateName(name) {
+    const clean = String(name || "Joueur").trim().slice(0, 20) || "Joueur";
+    if (clean === displayedName) return;
+    displayedName = clean;
+    context.clearRect(0, 0, 512, 96);
+    context.fillStyle = "rgba(5,8,6,0.82)";
+    context.beginPath();
+    context.roundRect(4, 8, 504, 80, 18);
+    context.fill();
+    context.font = "bold 42px Arial";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = "#dce8dd";
+    context.fillText(clean, 256, 49, 480);
+    texture.needsUpdate = true;
+  }
 
   scene.add(group);
   return {
     group,
     update(state) {
+      updateName(state.name);
       group.position.set(Number(state.x) || 0, 0, Number(state.z) || 0);
       const x = Number(state.x) || 0, z = Number(state.z) || 0;
       const distance = animation.lastX === null ? 0 : Math.hypot(x - animation.lastX, z - animation.lastZ);
@@ -86,6 +98,24 @@ export function createRemoteCreature(scene, uid) {
   const eyes = new THREE.MeshStandardMaterial({ color: 0xc13b2c, emissive: 0x85190d, emissiveIntensity: 2.2 });
   const parts = [];
   const animation = { lastX: null, lastZ: null, phase: 0 };
+  let nameCanvas = document.createElement("canvas");
+  nameCanvas.width = 512; nameCanvas.height = 96;
+  let nameContext = nameCanvas.getContext("2d");
+  const nameTexture = new THREE.CanvasTexture(nameCanvas);
+  const nameLabel = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTexture, transparent: true, depthWrite: false }));
+  nameLabel.scale.set(1.8, 0.34, 1); nameLabel.position.y = 2.25; group.add(nameLabel);
+  let displayedName = "";
+  function updateName(name) {
+    const clean = String(name || "Joueur").trim().slice(0, 20) || "Joueur";
+    if (clean === displayedName) return;
+    displayedName = clean;
+    nameContext.clearRect(0, 0, 512, 96);
+    nameContext.fillStyle = "rgba(5,8,6,0.82)";
+    nameContext.beginPath(); nameContext.roundRect(4, 8, 504, 80, 18); nameContext.fill();
+    nameContext.font = "bold 42px Arial"; nameContext.textAlign = "center";
+    nameContext.textBaseline = "middle"; nameContext.fillStyle = "#f0d7d0";
+    nameContext.fillText(clean, 256, 49, 480); nameTexture.needsUpdate = true;
+  }
   let armL, armR, legL, legR;
   function add(geometry, material, x, y, z) {
     const mesh = new THREE.Mesh(geometry, material);
@@ -111,6 +141,7 @@ export function createRemoteCreature(scene, uid) {
     role: "creature",
     group,
     update(state) {
+      updateName(state.name);
       const x=Number(state.x)||0,z=Number(state.z)||0;
       const distance=animation.lastX===null?0:Math.hypot(x-animation.lastX,z-animation.lastZ);
       const moving=distance>0.001;
@@ -128,7 +159,7 @@ export function createRemoteCreature(scene, uid) {
     dispose() {
       scene.remove(group);
       for (const part of parts) part.geometry.dispose();
-      dark.dispose(); skin.dispose(); eyes.dispose();
+      dark.dispose(); skin.dispose(); eyes.dispose(); nameTexture.dispose(); nameLabel.material.dispose();
     }
   };
 }
