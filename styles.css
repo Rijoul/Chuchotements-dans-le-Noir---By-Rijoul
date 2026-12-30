@@ -2307,3 +2307,34 @@ body{
  .lobby-panel,#public-lobbies-panel,.room-panel,#active-room{background:#090909!important;border-color:#40151e!important}
  .lobby-card{background:#0b0b0b!important}
 }
+
+
+/* Logo officiel au cœur de l'ouverture */
+.production-emblem{
+  position:relative!important;
+  display:block!important;
+  width:clamp(132px,22vw,190px)!important;
+  height:clamp(132px,22vw,190px)!important;
+  border-radius:25%!important;
+  border:1px solid rgba(220,28,52,.82)!important;
+  background:#020203!important;
+  box-shadow:0 0 0 5px rgba(190,12,35,.07),0 0 34px rgba(210,18,43,.32),0 0 100px rgba(150,0,20,.2)!important;
+  transform-origin:center;
+}
+.production-emblem img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  border-radius:inherit!important;
+  filter:contrast(1.06) saturate(1.05)!important;
+}
+@keyframes intro-logo-reveal{
+  0%{opacity:0;transform:scale(.72);filter:brightness(.18);box-shadow:0 0 0 rgba(210,18,43,0)}
+  45%{opacity:1;transform:scale(1.055);filter:brightness(.72);box-shadow:0 0 55px rgba(210,18,43,.42)}
+  72%{filter:brightness(1.12)}
+  100%{opacity:1;transform:scale(1);filter:brightness(1);box-shadow:0 0 34px rgba(210,18,43,.32),0 0 100px rgba(150,0,20,.2)}
+}
+@media(max-width:600px){
+ .production-emblem{width:clamp(116px,32vw,156px)!important;height:clamp(116px,32vw,156px)!important}
+}
