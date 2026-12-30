@@ -235,7 +235,9 @@ function refreshGameHud(){
  if(keypadInteractButton){keypadInteractButton.hidden=!(canUseKeypad&&!codePanelOpen);keypadInteractButton.onclick=openExitCodePanel;}
  if(desktopInteractHint)desktopInteractHint.hidden=!(canSleep||canWake||(canUseKeypad&&!codePanelOpen));
  if(codeEntry)codeEntry.hidden=!(canUseKeypad&&codePanelOpen);
- if(objectiveStatus)objectiveStatus.textContent=gameWinner?(gameWinner===realtimeUid?"VOUS AVEZ GAGNÉ !":"LA PARTIE EST TERMINÉE"):(exitUnlocked?"La sortie est ouverte : rejoignez la porte !":"Trouvez le panneau qui révèle le code, puis rejoignez la sortie.");
+ if(objectiveStatus)objectiveStatus.textContent=gameWinner
+  ?(gameWinner===creatureUid?(realtimeUid===creatureUid?"VICTOIRE DU MONSTRE !":"LE MONSTRE A GAGNÉ"):(gameWinner===realtimeUid?"VOUS AVEZ GAGNÉ !":"LA PARTIE EST TERMINÉE"))
+  :(exitUnlocked?"La sortie est ouverte : rejoignez la porte !":"Trouvez le panneau qui révèle le code, puis rejoignez la sortie.");
  if(conditionStatus){const c=gameConditions.get(realtimeUid)||{};conditionStatus.textContent=c.eliminated?"ÉLIMINÉ":c.sleeping?"ENDORMI — "+Math.max(0,Math.ceil((c.wakeAt-Date.now())/1000))+" s":"";}
  const disabled=Boolean(local?.sleeping||local?.eliminated||gameWinner);
  game3d.setPlayerDisabled(disabled);
@@ -250,8 +252,11 @@ function showGameEndAnimation(){
  const won=gameWinner===realtimeUid;
  const title=overlay.querySelector(".game-end-title");
  const detail=overlay.querySelector(".game-end-detail");
- if(title)title.textContent=won?"VICTOIRE":"FIN DE PARTIE";
- if(detail)detail.textContent=won?"Vous avez trouvé la sortie. Vous avez survécu.":"La partie est terminée. Le labyrinthe vous a englouti.";
+ const creatureWon=gameWinner===creatureUid;
+ if(title)title.textContent=creatureWon?(won?"VICTOIRE DU MONSTRE":"LE MONSTRE A GAGNÉ"):(won?"VICTOIRE":"FIN DE PARTIE");
+ if(detail)detail.textContent=creatureWon
+  ?(won?"Tous les survivants ont été neutralisés. Le labyrinthe est à vous.":"Tous les joueurs ont été éliminés ou endormis. Le monstre a gagné.")
+  :(won?"Vous avez trouvé la sortie. Vous avez survécu.":"La partie est terminée. Le labyrinthe vous a englouti.");
  overlay.hidden=false;
  overlay.classList.remove("game-end-animate");
  void overlay.offsetWidth;
@@ -605,12 +610,29 @@ function handleHostGameAction(from,packet){
  if(packet.action==="escape"&&from!==creatureUid&&exitUnlocked&&gameDistance(actor,game3d.getExitPosition())<=2.0){gameWinner=from;}
  sendSnapshot();refreshGameHud();
 }
+function checkCreatureVictory(){
+ if(realtimeLobby?.hostUid!==realtimeUid||gameWinner||!creatureUid)return false;
+ const roster=Array.isArray(realtimeLobby.playerUids)?realtimeLobby.playerUids:[];
+ const humans=roster.filter(uid=>uid&&uid!==creatureUid);
+ if(!humans.length)return false;
+ // Une partie est gagnée par le monstre lorsque chaque humain est éliminé ou endormi.
+ // Un joueur dont l'état n'est pas encore connu reste considéré actif pour éviter une victoire prématurée.
+ const allNeutralized=humans.every(uid=>{
+  const state=gameConditions.get(uid)||remotePlayers.get(uid)||{};
+  return state.eliminated===true||state.sleeping===true;
+ });
+ if(allNeutralized){gameWinner=creatureUid;sendSnapshot();refreshGameHud();return true;}
+ return false;
+}
 function processGameTimers(){
  if(realtimeLobby?.hostUid!==realtimeUid||gameWinner)return;
  const now=Date.now();
  for(const [uid,state] of gameConditions){if(state.sleeping&&state.wakeAt<=now){gameConditions.set(uid,{sleeping:false,wakeAt:0,eliminated:true});}}
- for(const p of allGamePlayers()){
-  if(p.uid!==creatureUid&&!p.eliminated&&!p.sleeping&&exitUnlocked&&gameDistance(p,game3d.getExitPosition())<=2.0){gameWinner=p.uid;break;}
+ checkCreatureVictory();
+ if(!gameWinner){
+  for(const p of allGamePlayers()){
+   if(p.uid!==creatureUid&&!p.eliminated&&!p.sleeping&&exitUnlocked&&gameDistance(p,game3d.getExitPosition())<=2.0){gameWinner=p.uid;break;}
+  }
  }
  game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,...(gameConditions.get(uid)||{})})));
 }
