@@ -2206,3 +2206,104 @@ h1 em,.eyebrow,.empty-symbol,.brand-mark{color:#df2638}
  .production-intro,.production-intro *{animation-duration:.01ms!important;animation-delay:0ms!important}
  .production-intro::before,.production-intro::after{animation:none!important}
 }
+
+
+/* THÈME UNIFIÉ DES MENUS ET SALONS : NOIR / ROUGE */
+:root{
+ --bg:#050505!important;
+ --panel:#0b0b0c!important;
+ --line:#35151b!important;
+ --muted:#a58b90!important;
+ --white:#f4eeee!important;
+ --accent:#c81730!important;
+ color-scheme:dark;
+}
+body{
+ color:#f4eeee!important;
+ background:radial-gradient(ellipse at 50% 8%,#18070b 0,#090708 42%,#030303 82%)!important;
+}
+.topbar,.lobby-panel,#public-lobbies-panel,.room-panel,#active-room{
+ background:linear-gradient(145deg,#101010 0%,#070707 100%)!important;
+ border:1px solid #40151e!important;
+ box-shadow:0 18px 55px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.025);
+}
+.hero h1 em,.eyebrow,.lobby-heading-icon,.empty-symbol,.brand-mark,
+.section-heading .eyebrow,.room-details span,.lobby-scene-bottom b{
+ color:#d51e38!important;
+}
+.intro,.room-description,.lobby-info small,.lobby-count,
+.connection-status,.form-note{color:#b9a5a9!important}
+.button-primary,.menu-create-button{
+ color:#fff!important;
+ background:linear-gradient(135deg,#d51e38,#850d20)!important;
+ border-color:#ef334b!important;
+ box-shadow:0 5px 20px rgba(170,12,35,.18);
+}
+.button-primary:hover,.menu-create-button:hover{
+ background:linear-gradient(135deg,#f02b46,#a80e26)!important;
+}
+.button-secondary{
+ color:#f5e9eb!important;
+ background:#0b090a!important;
+ border-color:#6b202d!important;
+}
+.button-secondary:hover{color:#ff5268!important;border-color:#e3263b!important;background:#17080c!important}
+.button-danger{
+ color:#ffecef!important;
+ background:#29070d!important;
+ border-color:#9c1c30!important;
+}
+.capacity,.status-dot{border-color:#a51b30!important}
+.capacity{color:#e52a43!important;background:#16070a!important}
+.status-dot{background:#e3263b!important;box-shadow:0 0 12px #e3263b99!important}
+.lobby-card{
+ background:linear-gradient(110deg,#111,#080808)!important;
+ border:1px solid #3b171e!important;
+}
+.lobby-card:hover{border-color:#a51b30!important;background:#15090c!important}
+.lobby-card .button{border-radius:8px}
+.empty-state{border-color:#55202a!important;background:#080708!important;color:#e8dadd!important}
+.room-panel{background:linear-gradient(145deg,#101010,#050505)!important}
+.room-details>div{
+ background:#080808!important;border:1px solid #421923!important;
+}
+.room-details strong{color:#f3e8ea!important}
+.lobby-scene{
+ border:1px solid #4a1722!important;
+ background:#070607!important;
+}
+.lobby-scene-top,.lobby-scene-bottom{
+ color:#e7dadd!important;background:#080708!important;
+ border-color:#40151e!important;
+}
+.lobby-scene-name{background:#320b14!important;border-color:#a51b30!important;color:#ffecef!important}
+.lobby-room-art{
+ background:
+ radial-gradient(ellipse at 18% 44%,rgba(128,9,28,.32),transparent 25%),
+ radial-gradient(ellipse at 76% 32%,rgba(75,5,18,.25),transparent 32%),
+ linear-gradient(180deg,#141012 0%,#1b0b10 53%,#090708 54%,#030303 100%)!important;
+}
+.room-window{background:linear-gradient(145deg,#290d14,#070607)!important;border-color:#4b1823!important}
+.room-door{background:linear-gradient(90deg,#030303,#1d0a10,#030303)!important;border-color:#41131d!important}
+.room-floor{background:linear-gradient(180deg,#10090b,#030303)!important}
+.room-lamp{background:#d7bfc2!important;box-shadow:0 0 25px 8px rgba(190,18,44,.35)!important}
+.lobby-player-name{background:#520d1beF!important;color:#fff!important;border:1px solid #c31b35!important}
+.lobby-player-state{background:#21070cdd!important;color:#ffdce1!important;border:1px solid #6c1828!important}
+.modal-card{
+ background:linear-gradient(145deg,#111,#060606)!important;
+ border:1px solid #641b2a!important;
+ box-shadow:0 24px 80px #000b,0 0 35px rgba(150,10,30,.12);
+}
+.modal-card h2,.modal-card .eyebrow{color:#ed3049!important}
+.modal-card label,.modal-close{color:#e0cdd1!important}
+.modal-card input:not([type=checkbox]),.modal-card select{
+ color:#fff!important;background:#050505!important;border:1px solid #57202b!important;
+}
+.modal-card input:focus,.modal-card select:focus{border-color:#e3263b!important;box-shadow:0 0 0 2px #e3263b22}
+.check-row input{accent-color:#d51e38}
+.modal-close:hover{color:#ff4058!important}
+.lobby-browser-actions .button,.room-actions .button{border-radius:8px}
+@media(max-width:600px){
+ .lobby-panel,#public-lobbies-panel,.room-panel,#active-room{background:#090909!important;border-color:#40151e!important}
+ .lobby-card{background:#0b0b0b!important}
+}
