@@ -9,10 +9,10 @@
     if (closed) return;
     closed = true;
     intro.classList.add("is-leaving");
-    window.setTimeout(() => { intro.hidden = true; intro.remove(); }, 1050);
+    window.setTimeout(() => { intro.hidden = true; intro.remove(); }, 600);
   };
   skip?.addEventListener("click", closeIntro);
-  window.setTimeout(closeIntro, 5600);
+  window.setTimeout(closeIntro, 4200);
 })();
 
 import {
