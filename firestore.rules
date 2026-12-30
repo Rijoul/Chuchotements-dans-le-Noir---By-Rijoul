@@ -147,12 +147,15 @@ service cloud.firestore {
 
     // Un ancien participant peut rattacher une seule revanche privée
     // à la partie terminée, sans modifier la composition de la partie source.
-    function validReplayLink() {
+    function validReplayLink(lobbyId) {
       return signedIn()
         && request.auth.uid in resource.data.playerUids
         && resource.data.status == 'in_progress'
         && !('replayLobbyId' in resource.data)
         && request.resource.data.replayLobbyId is string
+        && existsAfter(/databases/$(database)/documents/lobbies/$(request.resource.data.replayLobbyId))
+        && getAfter(/databases/$(database)/documents/lobbies/$(request.resource.data.replayLobbyId)).data.replayFrom == lobbyId
+        && getAfter(/databases/$(database)/documents/lobbies/$(request.resource.data.replayLobbyId)).data.replayRoster == resource.data.playerUids
         && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['replayLobbyId', 'updatedAt'])
@@ -212,7 +215,7 @@ service cloud.firestore {
       allow update: if validJoin()
         || validGuestLeave()
         || validHostStatusUpdate()
-        || validReplayLink();
+        || validReplayLink(lobbyId);
 
       allow delete: if isHost()
         && resource.data.status == 'waiting';
