@@ -588,7 +588,7 @@ async function showGameScreen(lobby){
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
  unlockGameAudio();
  const hint=document.querySelector("#game-hint");
- if(hint)hint.textContent="ZQSD/WASD : avancer · Souris : regarder · F : lampe · M : son · A : écho (créature).";
+ if(hint)hint.textContent="ZQSD : déplacement · Souris : regarder · F : lampe · M : son · A : écho (créature).";
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
@@ -773,9 +773,9 @@ flashlightToggle?.addEventListener("click",()=>{flashlightEnabled=!flashlightEna
 function setMovementKey(key,pressed){
  if(typeof key!=="string"||!key)return;
  const k=key.toLowerCase();
- if(["z","w","arrowup"].includes(k))movementKeys.forward=pressed;
+ if(k==="z"||k==="arrowup")movementKeys.forward=pressed;
  if(k==="s"||k==="arrowdown")movementKeys.backward=pressed;
- if(["q","a","arrowleft"].includes(k))movementKeys.turnLeft=pressed;
+ if(k==="q"||k==="arrowleft")movementKeys.turnLeft=pressed;
  if(["d","arrowright"].includes(k))movementKeys.turnRight=pressed;
 }
 window.addEventListener("keydown",event=>{
