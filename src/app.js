@@ -679,6 +679,7 @@ function handleHostGameAction(from,packet){
    if(visibility<0.72)continue;
    echoReveals.set(candidate.uid,now+30000);
   }
+  game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur",revealedUntil:echoReveals.get(uid)||0,...(gameConditions.get(uid)||{})})));
   refreshEchoRevealUI();
   sendSnapshot();
   refreshGameHud();
@@ -729,7 +730,7 @@ function processGameTimers(){
   }
  }
  checkCreatureVictory();
- game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur",...(gameConditions.get(uid)||{})})));
+ game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur",revealedUntil:echoReveals.get(uid)||0,...(gameConditions.get(uid)||{})})));
 }
 codeSubmit?.addEventListener("click",()=>{
  const value=String(codeInput?.value||"").replace(/\D/g,"").slice(0,4);
