@@ -142,7 +142,15 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     sourceMeshes=[];
     scene.traverse(object=>{
       if(!object.isMesh || object.userData.acousticEffect===true || !isEffectivelyVisible(object)) return;
+      let parent=object.parent;
+      while(parent && parent!==scene) {
+        if(parent.userData?.acousticCharacter===true) return;
+        parent=parent.parent;
+      }
       if(!object.geometry?.attributes?.normal) return;
+      if(!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
+      const minimumRadius=mobile?0.72:0.42;
+      if((object.geometry.boundingSphere?.radius||0)<minimumRadius) return;
       const material=makeOverlayMaterial();
       const overlay=new THREE.Mesh(object.geometry,material);
       overlay.name="acoustic-shader-surface";
@@ -253,6 +261,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
       entry.source.updateWorldMatrix(true,false);
       entry.overlay.matrix.copy(entry.source.matrixWorld);
       entry.overlay.matrixWorld.copy(entry.source.matrixWorld);
+      entry.overlay.visible=enabled && isEffectivelyVisible(entry.source);
     }
 
     const echoAge=now-echoAt;
@@ -278,11 +287,11 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
       raycaster.set(cameraOrigin,direction);
       raycaster.far=Math.max(0,distance-.35);
       const blocked=raycaster.intersectObjects(sourceMeshes,false).length>0;
-      const attenuation=blocked?.28:1;
+      const attenuation=blocked ? 0.28 : 1;
       const strength=(1-age/1250)*source.loudness*Math.max(0,1-distance/38)*
         THREE.MathUtils.clamp((facing-.12)/.88,0,1)*attenuation;
       if(strength<=.015) continue;
-      signalPositions[index].set(source.position.x,source.position.y,source.position.z,age*(source.loudness>.9?.026:.021));
+      signalPositions[index].set(source.position.x,source.position.y,source.position.z,age*(source.loudness > 0.9 ? 0.026 : 0.021));
       signalMeta[index].set(strength,age/1250,0,0);
       if(!bestSignal||strength>bestSignal.strength) bestSignal={source,distance,strength,facing};
       index++;
