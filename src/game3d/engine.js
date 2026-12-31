@@ -101,10 +101,29 @@ export function createLabyrinthGame3D(container, options = {}) {
         remoteEchoAt = Number(player.echoAt);
         echoWave.position.set(player.x, (Number(player.y) || 1.5), player.z);
       }
-      character.group.visible = !creatureMode && player.hidden !== true;
+      const revealed=Number(player.revealedUntil)>Date.now();
+      character.group.visible = player.hidden !== true && player.eliminated !== true &&
+        (!creatureMode ? true : role !== "creature" && revealed);
+      if(creatureMode && role==="human" && revealed && character.group.visible){
+        let outline=character.group.userData.echoRevealOutline;
+        if(!outline){
+          outline=new THREE.BoxHelper(character.group,0xff3048);
+          outline.material.transparent=true;
+          outline.material.opacity=.95;
+          outline.material.depthTest=false;
+          outline.renderOrder=120;
+          outline.userData.acousticEffect=true;
+          character.group.userData.echoRevealOutline=outline;
+          scene.add(outline);
+        }
+        outline.visible=true;
+        outline.update();
+      }else if(character.group.userData.echoRevealOutline){
+        character.group.userData.echoRevealOutline.visible=false;
+      }
     }
     for (const [uid, character] of remoteCharacters) {
-      if (!active.has(uid)) { character.dispose(); remoteCharacters.delete(uid); }
+      if (!active.has(uid)) { if(character.group.userData.echoRevealOutline){scene.remove(character.group.userData.echoRevealOutline);character.group.userData.echoRevealOutline.geometry.dispose();character.group.userData.echoRevealOutline.material.dispose();} character.dispose(); remoteCharacters.delete(uid); }
     }
     acousticVision.updateSources(players);
   }
