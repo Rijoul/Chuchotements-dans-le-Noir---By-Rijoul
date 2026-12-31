@@ -1,4 +1,54 @@
 
+/* Nouvelle technologie de perception : balayage acoustique par shader */
+#game3d-container.creature-vision-active{
+  background:radial-gradient(ellipse at 50% 48%,#092131 0%,#02070c 48%,#010204 100%);
+}
+#game3d-container canvas.game3d-canvas.creature-vision{
+  filter:brightness(.24) contrast(1.38) saturate(.28);
+  transition:filter .35s ease;
+}
+#game3d-container.creature-vision-active:before{
+  content:"";position:absolute;inset:0;z-index:11;pointer-events:none;
+  background:
+    radial-gradient(ellipse at center,transparent 28%,rgba(0,0,0,.7) 100%),
+    repeating-linear-gradient(0deg,rgba(91,204,255,.035) 0 1px,transparent 1px 5px);
+  opacity:.72;
+}
+#game3d-container.creature-vision-active:after{
+  content:"";position:absolute;inset:0;z-index:10;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,transparent 42%,rgba(0,0,0,.3) 100%);
+}
+.creature-acoustic-hud[data-signal="danger"]{
+  border-color:#ff405cbb;
+  box-shadow:0 10px 38px #000b,0 0 30px #ff263855,inset 0 1px #ffffff18;
+}
+.creature-acoustic-hud[data-signal="danger"] .acoustic-hud-direction{color:#ff8795}
+.creature-acoustic-hud[data-signal="echo"]{
+  border-color:#72d9ffbb;
+  box-shadow:0 10px 38px #000b,0 0 26px #4ccaff33,inset 0 1px #ffffff18;
+}
+.creature-sonar-frame{
+  border:1px solid #ff405c;
+  border-radius:8px;
+  box-shadow:0 0 12px #ff2638bb,inset 0 0 18px #ff263844;
+  animation:sonar-lock 1.1s ease-in-out infinite alternate;
+}
+.creature-sonar-frame span{
+  padding:3px 7px;border:1px solid #ff405866;border-radius:4px;
+  background:#10080bdc;color:#ffabb4;
+}
+@keyframes sonar-lock{
+  from{filter:brightness(.85);box-shadow:0 0 7px #ff263877,inset 0 0 10px #ff263822}
+  to{filter:brightness(1.2);box-shadow:0 0 17px #ff2638cc,inset 0 0 18px #ff263855}
+}
+@media(max-width:700px){
+  .creature-acoustic-hud{top:8px;min-width:158px;padding:8px 12px}
+  .acoustic-hud-direction{font-size:13px}
+  .creature-sonar-frame{width:38px;height:66px}
+  .creature-sonar-frame span{font-size:6px;bottom:-16px}
+}
+@media(prefers-reduced-motion:reduce){.creature-sonar-frame{animation:none}}
+
 /* Vision acoustique — lisibilité et contraste */
 #game3d-container.creature-vision-active{
   background:
