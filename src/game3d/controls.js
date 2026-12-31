@@ -2,7 +2,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 import { GAME3D_CONFIG } from "./config.js";
 
 const KEY_MAP = new Set([
-  "KeyW", "KeyZ", "KeyA", "KeyQ", "KeyS", "KeyD",
+  "KeyZ", "KeyQ", "KeyS", "KeyD",
   "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
   "ShiftLeft", "ShiftRight"
 ]);
@@ -58,7 +58,7 @@ export function createFirstPersonControls(camera, domElement, world) {
     touchHandlers.push({button,down,up});
   }
   const onKeyDown = (event) => {
-    if (creatureMode && event.code === "KeyA") return;
+    if (event.code === "KeyA") return;
     if (KEY_MAP.has(event.code)) {
       keys.add(event.code);
       event.preventDefault();
@@ -85,9 +85,9 @@ export function createFirstPersonControls(camera, domElement, world) {
   function update(delta) {
     camera.rotation.set(pitch, yaw, 0, "YXZ");
     if (hidden || disabled) { movingNow = false; return false; }
-    const forwardInput = Number(keys.has("KeyW") || keys.has("KeyZ") || keys.has("ArrowUp") || touchState.forward) -
+    const forwardInput = Number(keys.has("KeyZ") || keys.has("ArrowUp") || touchState.forward) -
       Number(keys.has("KeyS") || keys.has("ArrowDown") || touchState.backward);
-    const sideInput = Number(keys.has("KeyD")) - Number(keys.has("KeyA") || keys.has("KeyQ"));
+    const sideInput = Number(keys.has("KeyD")) - Number(keys.has("KeyQ"));
     const turnRight = keys.has("ArrowRight");
     const turnLeft = keys.has("ArrowLeft");
     if (turnRight || turnLeft) yaw += (Number(turnRight) - Number(turnLeft)) * delta * 1.8;
