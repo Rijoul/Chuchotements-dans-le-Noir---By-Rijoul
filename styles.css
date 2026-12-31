@@ -2539,3 +2539,17 @@ input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:#d51
 .home-footer .home-version{
   color:#b98b93!important;
 }
+
+
+/* Joueur ayant déverrouillé la sortie : notification de victoire en mode fantôme */
+.phantom-victory-notice{
+ position:absolute;z-index:80;top:clamp(72px,10vh,110px);left:50%;transform:translateX(-50%);
+ width:min(520px,calc(100% - 32px));padding:16px 20px;border:1px solid rgba(226,35,62,.8);
+ border-radius:14px;background:rgba(5,5,8,.94);color:#f5e9ec;text-align:center;
+ box-shadow:0 12px 45px rgba(0,0,0,.55),0 0 28px rgba(210,24,52,.2);
+ pointer-events:none;animation:phantomNoticeIn .45s ease-out both;
+}
+.phantom-victory-notice strong{display:block;color:#ff294d;font-size:clamp(16px,2.4vw,22px);letter-spacing:.12em;margin-bottom:7px}
+.phantom-victory-notice span{display:block;color:#f0dce1;font-size:clamp(12px,1.7vw,15px);line-height:1.5}
+@keyframes phantomNoticeIn{from{opacity:0;translate:0 -10px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.phantom-victory-notice{animation:none}}
