@@ -62,6 +62,7 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
   let echoAt = -Infinity;
   let localStepAt = -Infinity;
   let lastHudAt = 0;
+  let lastHudTextAt = 0;
   let lastRenderAt = 0;
   let lastTargetAt = 0;
   let cachedMeshes = [];
@@ -308,7 +309,8 @@ export function createAcousticVision(scene, camera, renderer, container, world) 
     geometry.attributes.color.needsUpdate = true;
     geometry.setDrawRange(0, used);
 
-    if (now - lastHudAt > 80) {
+    if (now - lastHudTextAt > 80) {
+      lastHudTextAt = now;
       if (best) {
         const direction = targetDirection.subVectors(best.source.position, cameraOrigin).normalize();
         const right = new THREE.Vector3().crossVectors(forward, direction).y;
