@@ -176,6 +176,7 @@ export function createLabyrinthGame3D(container, options = {}) {
     getExitPosition(){return world.getExitPosition();},
     getCodeBoardPosition(){return world.getCodeBoardPosition();},
     getKeypadPosition(){return world.getKeypadPosition();},
+    getSoundOcclusion,
     setInteractListener(callback){interactListener=typeof callback==="function"?callback:()=>{};},
     setExitUnlocked(value){world.setExitUnlocked(value);},
     getSpawnAssignments,
