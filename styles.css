@@ -2907,3 +2907,60 @@ input[type="checkbox"],input[type="radio"],input[type="range"]{accent-color:#d51
   .lobby-player-card{height:118px}
   .room-details{grid-template-columns:1fr 1fr}
 }
+
+/* Révélation sonore temporaire — alertes et compteurs synchronisés */
+.echo-reveal-player[hidden],.echo-reveal-monster[hidden]{display:none!important}
+.echo-reveal-player{
+ position:absolute;z-index:45;top:clamp(72px,12vh,112px);left:50%;transform:translateX(-50%);
+ display:flex;flex-direction:column;align-items:center;gap:6px;min-width:min(310px,calc(100% - 28px));
+ padding:13px 20px;border:1px solid #ff405c;background:linear-gradient(135deg,#25080deF,#08090df2);
+ border-radius:14px;box-shadow:0 0 28px #ff263866,0 12px 35px #000b;color:#fff;text-align:center;
+ pointer-events:none;animation:echo-reveal-enter .28s ease-out;
+}
+.echo-reveal-player strong{font:800 13px "DM Mono",monospace;letter-spacing:.18em;color:#ff8291}
+.echo-reveal-player span{font:11px "DM Mono",monospace;color:#f0d7dc}
+.echo-reveal-player b{color:#fff;font-size:15px}
+.echo-reveal-monster{
+ position:absolute;z-index:44;top:clamp(72px,11vh,106px);right:clamp(10px,2vw,26px);
+ width:min(270px,calc(100% - 20px));max-height:min(42vh,310px);overflow:auto;
+ padding:13px;border:1px solid #ff405c88;border-radius:13px;
+ background:linear-gradient(150deg,#17090deF,#05080cf2);box-shadow:0 12px 35px #000b,0 0 24px #ff263822;
+ color:#f8e9eb;pointer-events:none;backdrop-filter:blur(8px)
+}
+.echo-reveal-monster>strong{display:block;margin-bottom:8px;font:800 9px "DM Mono",monospace;letter-spacing:.2em;color:#ff8291}
+.echo-reveal-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 2px;border-top:1px solid #ff536022;font:10px "DM Mono",monospace}
+.echo-reveal-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.echo-reveal-row b{flex:none;color:#ff8494;font-size:12px;font-variant-numeric:tabular-nums}
+@keyframes echo-reveal-enter{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* Sprint tactile et repositionnement ergonomique des commandes */
+.touch-sprint-toggle{display:none}
+@media(hover:none) and (pointer:coarse){
+ .touch-controls{left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));gap:8px;padding:10px}
+ .touch-controls button{width:clamp(48px,12vw,60px);height:clamp(48px,12vw,60px);border-radius:15px;background:linear-gradient(145deg,#26312eF2,#111916F2);border-color:#9bb7a877;box-shadow:0 5px 16px #0009}
+ .touch-look-area{left:42%;right:0;width:58%;height:100%;z-index:4}
+ .touch-sprint-toggle{
+  display:flex;position:absolute;z-index:18;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
+  min-width:90px;min-height:48px;align-items:center;justify-content:center;gap:7px;
+  padding:0 14px;border:1px solid #90a9a077;border-radius:999px;
+  background:linear-gradient(145deg,#151d1bf2,#080d0cf2);color:#eaf4ed;
+  box-shadow:0 6px 20px #000b;backdrop-filter:blur(8px);
+  font:800 10px "DM Mono",monospace;letter-spacing:.12em;touch-action:manipulation;
+ }
+ .touch-sprint-toggle span{color:#9ba9a0}
+ .touch-sprint-toggle[aria-pressed="true"]{border-color:#ff596c;background:linear-gradient(145deg,#6e1725f5,#230a10f5);box-shadow:0 0 20px #ff304855,0 6px 20px #000b}
+ .touch-sprint-toggle[aria-pressed="true"] span{color:#ff9eaa}
+ .echo-reveal-player{top:72px;min-width:min(260px,calc(100% - 24px));padding:10px 12px}
+ .echo-reveal-player strong{font-size:11px}
+ .echo-reveal-player span{font-size:9px}
+ .echo-reveal-monster{top:72px;right:8px;width:min(205px,58vw);max-height:34vh;padding:9px}
+ .echo-reveal-row{font-size:9px;padding:5px 1px}
+ .game-objective-hud{top:8px;max-width:calc(100% - 16px)}
+}
+@media(orientation:landscape) and (hover:none) and (pointer:coarse){
+ .touch-controls{bottom:max(9px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
+ .touch-sprint-toggle{bottom:max(10px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right))}
+ .echo-reveal-player{top:54px}
+ .echo-reveal-monster{top:54px;max-height:45vh}
+}
+@media(prefers-reduced-motion:reduce){.echo-reveal-player{animation:none}}
