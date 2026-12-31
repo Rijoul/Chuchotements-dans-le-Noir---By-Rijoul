@@ -172,6 +172,7 @@ export function createLabyrinthGame3D(container, options = {}) {
     setPlayerSpawn,
     setHidden,
     setPlayerDisabled(enabled){controls.setDisabled(enabled);},
+    setSprintEnabled(enabled){controls.setSprintEnabled(enabled);},
     getExitPosition(){return world.getExitPosition();},
     getCodeBoardPosition(){return world.getCodeBoardPosition();},
     getKeypadPosition(){return world.getKeypadPosition();},
