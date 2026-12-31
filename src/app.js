@@ -201,6 +201,7 @@ let realtimeClient=null, realtimeChannel=null, realtimeUid=null, realtimeLobbyId
 let readyRetryTimer=null, stateSendTimer=null;
 let gameTickTimer=null;
 let gameCode="0000",exitUnlocked=false,gameWinner=null;
+const codeSolvedBy=new Set();
 let nearbySleepTargetUid=null,nearbyWakeTargetUid=null;
 const gameConditions=new Map();
 function gameDistance(a,b){return a&&b?Math.hypot(Number(a.x)-Number(b.x),Number(a.z)-Number(b.z)):Infinity;}
@@ -240,7 +241,7 @@ function refreshGameHud(){
   ?(gameWinner===creatureUid?(realtimeUid===creatureUid?"VICTOIRE DU MONSTRE !":"LE MONSTRE A GAGNÉ"):(gameWinner==="humans"?(local?.escaped?"VOUS AVEZ GAGNÉ !":"FIN DE PARTIE — vous n'avez pas franchi la sortie."):"LA PARTIE EST TERMINÉE"))
   :(local?.escaped?"VICTOIRE ! Vous avez entré le code ou franchi la porte.":(exitUnlocked?"La sortie est ouverte : rejoignez la porte !":"Trouvez le panneau qui révèle le code, puis rejoignez la sortie."));
  if(conditionStatus){const c=gameConditions.get(realtimeUid)||{};conditionStatus.textContent=c.eliminated?"ÉLIMINÉ":c.sleeping?"ENDORMI — "+Math.max(0,Math.ceil((c.wakeAt-Date.now())/1000))+" s":"";}
- const disabled=Boolean(local?.sleeping||local?.eliminated||local?.escaped||gameWinner);
+ const disabled=Boolean(local?.sleeping||local?.eliminated||local?.escaped);
  game3d.setPlayerDisabled(disabled);
  if(local?.eliminated&&objectiveStatus)objectiveStatus.textContent="Vous avez été éliminé. Attendez la fin de la partie.";
 }
@@ -253,7 +254,7 @@ function showGameEndAnimation(){
  const local=gameConditions.get(realtimeUid)||{};
  const creatureWon=gameWinner===creatureUid;
  const humanTeamWon=gameWinner==="humans";
- const won=humanTeamWon?local.escaped:gameWinner===realtimeUid;
+ const won=humanTeamWon?(local.escaped||codeSolvedBy.has(realtimeUid)):gameWinner===realtimeUid;
  const title=overlay.querySelector(".game-end-title");
  const detail=overlay.querySelector(".game-end-detail");
  if(title)title.textContent=creatureWon?(won?"VICTOIRE DU MONSTRE":"LE MONSTRE A GAGNÉ"):(won?"VICTOIRE":"FIN DE PARTIE");
@@ -304,6 +305,7 @@ function attachRtcData(peerUid,channel,hostSide){
    if(typeof packet.gameCode==="string")gameCode=packet.gameCode;
    if(typeof packet.exitUnlocked==="boolean"){exitUnlocked=packet.exitUnlocked;game3d?.setExitUnlocked(exitUnlocked);}
    if(typeof packet.gameWinner==="string")gameWinner=packet.gameWinner;
+    if(Array.isArray(packet.codeSolvedBy)){codeSolvedBy.clear();for(const uid of packet.codeSolvedBy)if(typeof uid==="string")codeSolvedBy.add(uid);}
    if(typeof packet.creatureUid==="string"){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
@@ -350,7 +352,7 @@ function sendSnapshot(){
  const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle,...(gameConditions.get(realtimeUid)||{})};
  const names=realtimeLobby?.playerNames||{};
  const players=[{uid:realtimeUid,...local,name:names[realtimeUid]||"Joueur",role:realtimeUid===creatureUid?"creature":"human"},...[...remotePlayers].map(([uid,p])=>({uid,...p,name:names[uid]||p.name||"Joueur",role:uid===creatureUid?"creature":"human"}))];
- const packet=JSON.stringify({type:"player-snapshot",creatureUid,players:players.map(p=>({...p,...(gameConditions.get(p.uid)||{})})),exitUnlocked,gameWinner,gameCode});
+ const packet=JSON.stringify({type:"player-snapshot",creatureUid,players:players.map(p=>({...p,...(gameConditions.get(p.uid)||{})})),exitUnlocked,gameWinner,gameCode,codeSolvedBy:[...codeSolvedBy]});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
 async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
@@ -543,7 +545,7 @@ async function showGameScreen(lobby){
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
-  gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();hideGameEndAnimation();
+  gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();codeSolvedBy.clear();hideGameEndAnimation();
   const matchSeed=lobby.updatedAt?.toMillis?.()??lobby.updatedAt?.seconds??lobby.gameCode??gameCode;
   game3d=createLabyrinthGame3D(game3dContainer,{code:gameCode,seed:matchSeed});
   game3d.setFlashlightEnabled(flashlightEnabled);
@@ -569,7 +571,7 @@ function stopGameScreen(){
  if((document.fullscreenElement||document.webkitFullscreenElement)&&exitFullscreen)Promise.resolve(exitFullscreen.call(document)).catch(()=>{});
  stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
  if(echoCooldownTimer!==null){clearTimeout(echoCooldownTimer);echoCooldownTimer=null;}
- if(gameTickTimer!==null){clearInterval(gameTickTimer);gameTickTimer=null;}gameConditions.clear();exitUnlocked=false;gameWinner=null;
+ if(gameTickTimer!==null){clearInterval(gameTickTimer);gameTickTimer=null;}gameConditions.clear();codeSolvedBy.clear();exitUnlocked=false;gameWinner=null;
  if(creatureEchoButton){creatureEchoButton.hidden=true;creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}
  remoteSoundTimes.clear();lastCreatureStep=0;
  if(game3d){game3d.destroy();game3d=null;}
@@ -613,11 +615,11 @@ function handleHostGameAction(from,packet){
  if(!actor||!target||target.eliminated||target.escaped||target.uid===creatureUid)return;
  if(packet.action==="sleep"&&from===creatureUid&&target.role==="human"&&!target.sleeping&&gameDistance(actor,target)<=2.0){gameConditions.set(target.uid,{sleeping:true,wakeAt:Date.now()+60000,eliminated:false,escaped:false});}
  if(packet.action==="wake"&&from!==creatureUid&&target.sleeping&&gameDistance(actor,target)<=2.0){gameConditions.set(target.uid,{sleeping:false,wakeAt:0,eliminated:false,escaped:false});}
- // Le joueur qui valide le code est immédiatement considéré comme ayant franchi la sortie.
+ // Le joueur qui valide le code est garanti gagnant, mais reste libre de se déplacer et d’interagir.
  if(packet.action==="code"&&from!==creatureUid&&gameDistance(actor,game3d.getExitPosition())<=2.7){
   if(String(packet.code||"")===gameCode){
    exitUnlocked=true;game3d.setExitUnlocked(true);
-   gameConditions.set(from,{sleeping:false,wakeAt:0,eliminated:false,escaped:true});
+   codeSolvedBy.add(from);
   }else if(objectiveStatus)objectiveStatus.textContent="Code incorrect. Réessayez.";
  }
  sendSnapshot();checkCreatureVictory();refreshGameHud();
@@ -631,12 +633,12 @@ function checkCreatureVictory(){
  // Un joueur déjà sorti reste gagnant même si les autres meurent ensuite.
  const allResolved=humans.every(uid=>{
   const state=gameConditions.get(uid)||remotePlayers.get(uid)||{};
-  return state.escaped===true||state.eliminated===true||state.sleeping===true;
+  return codeSolvedBy.has(uid)||state.escaped===true||state.eliminated===true||state.sleeping===true;
  });
  if(!allResolved)return false;
  const atLeastOneEscaped=humans.some(uid=>{
   const state=gameConditions.get(uid)||remotePlayers.get(uid)||{};
-  return state.escaped===true;
+  return codeSolvedBy.has(uid)||state.escaped===true;
  });
  gameWinner=atLeastOneEscaped?"humans":creatureUid;
  sendSnapshot();refreshGameHud();return true;
