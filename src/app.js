@@ -588,13 +588,14 @@ async function showGameScreen(lobby){
  gamePlayerCount.textContent="Joueurs dans le salon : "+(lobby.playerCount||lobby.playerUids?.length||1)+"/8";
  unlockGameAudio();
  const hint=document.querySelector("#game-hint");
- if(hint)hint.textContent="ZQSD/WASD : avancer · Souris : regarder · F : lampe · M : son · Espace : écho (créature).";
+ if(hint)hint.textContent="ZQSD/WASD : avancer · Souris : regarder · F : lampe · M : son · A : écho (créature).";
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
   gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();codeSolvedBy.clear();echoReveals.clear();lastHostEchoAt=0;phantomNoticeShownFor=null;touchSprintEnabled=false;game3d?.setSprintEnabled(false);if(touchSprintToggle){touchSprintToggle.setAttribute("aria-pressed","false");touchSprintToggle.innerHTML='SPRINT <span>OFF</span>';}document.querySelector("#phantom-victory-notice")?.remove();hideGameEndAnimation();
   const matchSeed=lobby.updatedAt?.toMillis?.()??lobby.updatedAt?.seconds??lobby.gameCode??gameCode;
   game3d=createLabyrinthGame3D(game3dContainer,{code:gameCode,seed:matchSeed});
+  game3d.setSprintEnabled(touchSprintEnabled);
   game3d.setFlashlightEnabled(flashlightEnabled);
   game3d.setCreatureMode(realtimeUid===creatureUid);
   game3d.setExitUnlocked(false);
