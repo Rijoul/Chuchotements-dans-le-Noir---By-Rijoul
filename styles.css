@@ -1,3 +1,74 @@
+
+/* Vision acoustique — lisibilité et contraste */
+#game3d-container.creature-vision-active{
+  background:
+    radial-gradient(ellipse at 50% 48%,rgba(28,66,87,.13),transparent 58%),
+    #010306;
+}
+#game3d-container canvas.game3d-canvas.creature-vision{
+  filter:blur(.55px) brightness(.46) contrast(1.42) saturate(.35);
+  transition:filter .3s ease;
+}
+#game3d-container.creature-vision-active:after{
+  content:"";
+  position:absolute;inset:0;z-index:10;pointer-events:none;
+  background:
+    radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.42) 100%),
+    repeating-linear-gradient(0deg,rgba(117,204,238,.025) 0 1px,transparent 1px 4px);
+  mix-blend-mode:screen;opacity:.72;
+}
+.creature-acoustic-hud{
+  top:clamp(12px,2.4vh,24px);
+  min-width:205px;
+  padding:12px 20px;
+  border:1px solid #6fa7c277;
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(4,13,20,.9),rgba(3,7,12,.76));
+  box-shadow:0 10px 38px #0009,0 0 24px #57b9e51a,inset 0 1px #ffffff12;
+  backdrop-filter:blur(8px);
+}
+.creature-acoustic-hud:before{
+  content:"";position:absolute;left:12px;right:12px;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,#9bdcffaa,transparent);
+}
+.acoustic-hud-label{font-size:8px;letter-spacing:.25em;color:#83c9e8}
+.acoustic-hud-direction{font-size:17px;letter-spacing:.16em;color:#e4f6ff}
+.acoustic-hud-detail{font-size:9px;color:#a8c9dc;letter-spacing:.04em}
+.creature-acoustic-hud[data-signal="danger"]{
+  border-color:#ff405caa;
+  box-shadow:0 10px 38px #0009,0 0 26px #ff263833,inset 0 1px #ffffff12;
+}
+.creature-acoustic-hud[data-signal="danger"] .acoustic-hud-label,
+.creature-acoustic-hud[data-signal="danger"] .acoustic-hud-direction{color:#ff8795}
+.creature-acoustic-hud[data-signal="echo"]{border-color:#72c9f188}
+.creature-sonar-frame{
+  width:clamp(38px,5vw,58px);height:clamp(64px,9vh,92px);
+  border:1px solid rgba(255,55,76,.92);
+  border-radius:7px;
+  box-shadow:0 0 8px #ff2638aa,inset 0 0 16px #ff263833;
+  animation:sonar-lock 1.15s ease-in-out infinite alternate;
+}
+.creature-sonar-frame:before,.creature-sonar-frame:after{
+  width:13px;height:13px;border-color:#ff8995;
+}
+.creature-sonar-frame span{
+  bottom:-19px;padding:3px 6px;border:1px solid #ff405855;border-radius:4px;
+  background:#17080bd9;color:#ff9da7;font-size:7px;letter-spacing:.13em;
+}
+@keyframes sonar-lock{
+  from{box-shadow:0 0 6px #ff263866,inset 0 0 10px #ff263822}
+  to{box-shadow:0 0 15px #ff2638bb,inset 0 0 18px #ff263855}
+}
+@media(max-width:700px){
+  .creature-acoustic-hud{top:8px;min-width:158px;padding:8px 12px;border-radius:9px}
+  .acoustic-hud-label{font-size:7px}
+  .acoustic-hud-direction{font-size:13px}
+  .acoustic-hud-detail{font-size:8px}
+  .creature-sonar-frame span{font-size:6px;bottom:-16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .creature-sonar-frame{animation:none}
+}
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
