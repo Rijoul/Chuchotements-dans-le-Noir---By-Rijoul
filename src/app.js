@@ -202,6 +202,15 @@ let readyRetryTimer=null, stateSendTimer=null;
 let gameTickTimer=null;
 let gameCode="0000",exitUnlocked=false,gameWinner=null;
 const codeSolvedBy=new Set();
+let phantomNoticeShownFor=null;
+function showPhantomVictoryNotice(){
+ if(!codeSolvedBy.has(realtimeUid)||phantomNoticeShownFor===realtimeUid)return;
+ phantomNoticeShownFor=realtimeUid;
+ let notice=document.querySelector("#phantom-victory-notice");
+ if(!notice){notice=document.createElement("div");notice.id="phantom-victory-notice";notice.className="phantom-victory-notice";notice.setAttribute("role","status");gameScreen.appendChild(notice);}
+ notice.innerHTML="<strong>VOUS AVEZ GAGNÉ</strong><span>Vous êtes désormais un fantôme : vous pouvez continuer à explorer et observer les autres joueurs, mais ils ne peuvent plus vous voir.</span>";
+ notice.hidden=false;
+}
 let nearbySleepTargetUid=null,nearbyWakeTargetUid=null;
 const gameConditions=new Map();
 function gameDistance(a,b){return a&&b?Math.hypot(Number(a.x)-Number(b.x),Number(a.z)-Number(b.z)):Infinity;}
@@ -294,7 +303,7 @@ function attachRtcData(peerUid,channel,hostSide){
     const incoming={x,y,z,yaw,pitch,role:peerUid===creatureUid?"creature":"human",name:realtimeLobby?.playerNames?.[peerUid]||"Joueur",moving:s.moving===true,sprinting:s.sprinting===true,hidden:s.hidden===true,echoAt:Number(s.echoAt)||0,...(gameConditions.get(peerUid)||{})};
     playRemoteAcoustic(peerUid,incoming);playRemoteEcho(peerUid,incoming);
     remotePlayers.set(peerUid,{...incoming,lastSeen:Date.now(),heardFootstepAt:previous?.heardFootstepAt||0});
-    game3d.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur"})));
+    game3d.updateRemotePlayers([...remotePlayers].filter(([uid])=>!codeSolvedBy.has(uid)).map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur"})));
    }else{
     const x=Number(s.x),y=Number(s.y),angle=Number(s.angle);
     if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(angle)||x<12||x>788||y<12||y>500||collidesAt(x,y))return;
@@ -305,7 +314,7 @@ function attachRtcData(peerUid,channel,hostSide){
    if(typeof packet.gameCode==="string")gameCode=packet.gameCode;
    if(typeof packet.exitUnlocked==="boolean"){exitUnlocked=packet.exitUnlocked;game3d?.setExitUnlocked(exitUnlocked);}
    if(typeof packet.gameWinner==="string")gameWinner=packet.gameWinner;
-    if(Array.isArray(packet.codeSolvedBy)){codeSolvedBy.clear();for(const uid of packet.codeSolvedBy)if(typeof uid==="string")codeSolvedBy.add(uid);}
+    if(Array.isArray(packet.codeSolvedBy)){codeSolvedBy.clear();for(const uid of packet.codeSolvedBy)if(typeof uid==="string")codeSolvedBy.add(uid);showPhantomVictoryNotice();}
    if(typeof packet.creatureUid==="string"){
     creatureUid=packet.creatureUid;
     game3d?.setCreatureMode(realtimeUid===creatureUid);
@@ -331,7 +340,7 @@ function attachRtcData(peerUid,channel,hostSide){
     }
    }
    for(const uid of [...remotePlayers.keys()])if(!seen.has(uid))remotePlayers.delete(uid);
-   game3d?.updateRemotePlayers([...remotePlayers].map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur",...(gameConditions.get(uid)||{})})));refreshGameHud();
+   game3d?.updateRemotePlayers([...remotePlayers].filter(([uid])=>!codeSolvedBy.has(uid)).map(([uid,p])=>({uid,...p,name:realtimeLobby?.playerNames?.[uid]||p.name||"Joueur",...(gameConditions.get(uid)||{})})));refreshGameHud();
   }
  };
 }
@@ -352,7 +361,8 @@ function sendSnapshot(){
  const local=game3d?.getPlayerState()||{x:gamePlayer.x,y:gamePlayer.y,angle:gamePlayer.angle,...(gameConditions.get(realtimeUid)||{})};
  const names=realtimeLobby?.playerNames||{};
  const players=[{uid:realtimeUid,...local,name:names[realtimeUid]||"Joueur",role:realtimeUid===creatureUid?"creature":"human"},...[...remotePlayers].map(([uid,p])=>({uid,...p,name:names[uid]||p.name||"Joueur",role:uid===creatureUid?"creature":"human"}))];
- const packet=JSON.stringify({type:"player-snapshot",creatureUid,players:players.map(p=>({...p,...(gameConditions.get(p.uid)||{})})),exitUnlocked,gameWinner,gameCode,codeSolvedBy:[...codeSolvedBy]});
+ const visiblePlayers=players.filter(p=>!codeSolvedBy.has(p.uid));
+ const packet=JSON.stringify({type:"player-snapshot",creatureUid,players:visiblePlayers.map(p=>({...p,...(gameConditions.get(p.uid)||{})})),exitUnlocked,gameWinner,gameCode,codeSolvedBy:[...codeSolvedBy]});
  for(const c of dataChannels.values())if(c.readyState==="open")c.send(packet);
 }
 async function addQueuedIce(uid,pc){const q=pendingIce.get(uid)||[];pendingIce.set(uid,[]);for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c));}catch(e){console.warn("ICE ignoré",e);}}}
@@ -545,7 +555,7 @@ async function showGameScreen(lobby){
  gameCanvas.hidden=true;game3dContainer.hidden=false;
  try {
   creatureUid=typeof lobby.creatureUid==="string"?lobby.creatureUid:creatureUid;
-  gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();codeSolvedBy.clear();hideGameEndAnimation();
+  gameCode=makeGameCode(lobby);exitUnlocked=false;gameWinner=null;gameConditions.clear();codeSolvedBy.clear();phantomNoticeShownFor=null;document.querySelector("#phantom-victory-notice")?.remove();hideGameEndAnimation();
   const matchSeed=lobby.updatedAt?.toMillis?.()??lobby.updatedAt?.seconds??lobby.gameCode??gameCode;
   game3d=createLabyrinthGame3D(game3dContainer,{code:gameCode,seed:matchSeed});
   game3d.setFlashlightEnabled(flashlightEnabled);
@@ -571,7 +581,7 @@ function stopGameScreen(){
  if((document.fullscreenElement||document.webkitFullscreenElement)&&exitFullscreen)Promise.resolve(exitFullscreen.call(document)).catch(()=>{});
  stopMultiplayer().catch(error=>console.warn('Arrêt multijoueur :',error));
  if(echoCooldownTimer!==null){clearTimeout(echoCooldownTimer);echoCooldownTimer=null;}
- if(gameTickTimer!==null){clearInterval(gameTickTimer);gameTickTimer=null;}gameConditions.clear();codeSolvedBy.clear();exitUnlocked=false;gameWinner=null;
+ if(gameTickTimer!==null){clearInterval(gameTickTimer);gameTickTimer=null;}gameConditions.clear();codeSolvedBy.clear();phantomNoticeShownFor=null;document.querySelector("#phantom-victory-notice")?.remove();exitUnlocked=false;gameWinner=null;
  if(creatureEchoButton){creatureEchoButton.hidden=true;creatureEchoButton.disabled=false;creatureEchoButton.textContent="ÉCHO SONORE";}
  remoteSoundTimes.clear();lastCreatureStep=0;
  if(game3d){game3d.destroy();game3d=null;}
@@ -619,7 +629,7 @@ function handleHostGameAction(from,packet){
  if(packet.action==="code"&&from!==creatureUid&&gameDistance(actor,game3d.getExitPosition())<=2.7){
   if(String(packet.code||"")===gameCode){
    exitUnlocked=true;game3d.setExitUnlocked(true);
-   codeSolvedBy.add(from);
+   codeSolvedBy.add(from);showPhantomVictoryNotice();
   }else if(objectiveStatus)objectiveStatus.textContent="Code incorrect. Réessayez.";
  }
  sendSnapshot();checkCreatureVictory();refreshGameHud();
